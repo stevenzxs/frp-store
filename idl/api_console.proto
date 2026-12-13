@@ -1,0 +1,211 @@
+syntax = "proto3";
+package api_console;
+
+import "common.proto";
+option go_package="../pb";
+
+message ConsoleDeviceItem {
+  string agent_id = 1;
+  string name = 2;
+  bool online = 3;
+  int64 last_seen_at = 4;
+  int64 tunnel_count = 5;
+  int64 version = 6;
+}
+
+message ListConsoleDevicesRequest {
+  common.ListSort sort = 1;
+}
+
+message ListConsoleDevicesResponse {
+  common.Status status = 1;
+  repeated ConsoleDeviceItem devices = 2;
+}
+
+message CreateConsoleDeviceRequest {
+  string name = 1;
+}
+
+message CreateConsoleDeviceResponse {
+  common.Status status = 1;
+  ConsoleDeviceItem device = 2;
+  string secret = 3;
+}
+
+message GetConsoleDeviceCredentialRequest {
+  string agent_id = 1;
+}
+
+message GetConsoleDeviceCredentialResponse {
+  common.Status status = 1;
+  string secret = 2;
+}
+
+message RevokeConsoleDeviceRequest {
+  string agent_id = 1;
+  int64 expected_version = 2;
+}
+
+message RevokeConsoleDeviceResponse {
+  common.Status status = 1;
+  string secret = 2;
+}
+
+message DeleteConsoleDeviceRequest {
+  string agent_id = 1;
+  int64 expected_version = 2;
+}
+
+message DeleteConsoleDeviceResponse {
+  common.Status status = 1;
+}
+
+message ConsoleTunnelItem {
+  string id = 1;
+  string name = 2;
+  string protocol = 3;
+  string status_kind = 4;
+  string node_id = 5;
+  string node_name = 6;
+  string device_id = 7;
+  string device_name = 8;
+  string public_url = 9;
+  string local_address = 10;
+  int32 local_port = 11;
+  int32 remote_port = 12;
+  int64 version = 13;
+  int64 running_version = 14;
+  int64 created_at = 15;
+  int64 updated_at = 16;
+}
+
+message ListConsoleTunnelsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  string protocol = 4;
+  string node_id = 5;
+  string device_id = 6;
+  string status = 7;
+  common.ListSort sort = 8;
+}
+
+message ListConsoleTunnelsResponse {
+  common.Status status = 1;
+  repeated ConsoleTunnelItem tunnels = 2;
+  int64 total = 3;
+}
+
+message GetConsoleTunnelRequest {
+  string id = 1;
+}
+
+message GetConsoleTunnelResponse {
+  common.Status status = 1;
+  ConsoleTunnelItem tunnel = 2;
+}
+
+message CreateConsoleTunnelRequest {
+  string name = 1;
+  string protocol = 2;
+  string device_id = 3;
+  string node_id = 4;
+  string local_address = 5;
+  int32 local_port = 6;
+  int32 remote_port = 7;
+  string idempotency_key = 8;
+  string domain_id = 9;
+}
+
+message CreateConsoleTunnelResponse {
+  common.Status status = 1;
+  ConsoleTunnelItem tunnel = 2;
+}
+
+message UpdateConsoleTunnelRequest {
+  string id = 1;
+  int64 expected_version = 2;
+  string local_address = 3;
+  int32 local_port = 4;
+}
+
+message UpdateConsoleTunnelResponse {
+  common.Status status = 1;
+  ConsoleTunnelItem tunnel = 2;
+}
+
+message SetConsoleTunnelStoppedRequest {
+  string id = 1;
+  int64 expected_version = 2;
+  bool stopped = 3;
+}
+
+message SetConsoleTunnelStoppedResponse {
+  common.Status status = 1;
+  ConsoleTunnelItem tunnel = 2;
+}
+
+message DeleteConsoleTunnelRequest {
+  string id = 1;
+  int64 expected_version = 2;
+}
+
+message DeleteConsoleTunnelResponse {
+  common.Status status = 1;
+}
+
+message ConsoleDomainItem {
+  string id = 1;
+  string hostname = 2;
+  string verify_status = 3;
+  string dns_status = 4;
+  string bound_tunnel_id = 5;
+  string bound_tunnel_name = 6;
+  string txt_token = 7;
+  int64 expires_at = 8;
+  int64 last_checked_at = 9;
+  string last_error_reason = 10;
+}
+
+message ListConsoleDomainsRequest {}
+
+message ListConsoleDomainsResponse {
+  common.Status status = 1;
+  repeated ConsoleDomainItem domains = 2;
+}
+
+message CreateConsoleDomainRequest {
+  string hostname = 1;
+}
+
+message CreateConsoleDomainResponse {
+  common.Status status = 1;
+  ConsoleDomainItem domain = 2;
+}
+
+message VerifyConsoleDomainRequest {
+  string id = 1;
+}
+
+message VerifyConsoleDomainResponse {
+  common.Status status = 1;
+  ConsoleDomainItem domain = 2;
+}
+
+message CheckConsoleDomainDNSRequest {
+  string id = 1;
+  string node_id = 2;
+}
+
+message CheckConsoleDomainDNSResponse {
+  common.Status status = 1;
+  ConsoleDomainItem domain = 2;
+}
+
+message DeleteConsoleDomainRequest {
+  string id = 1;
+}
+
+message DeleteConsoleDomainResponse {
+  common.Status status = 1;
+}
