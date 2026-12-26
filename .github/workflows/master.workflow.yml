@@ -79,4 +79,16 @@ jobs:
         run: |
           set -euo pipefail
           echo "$GH_TOKEN" | ko login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          ko build ./cmd/frpp --sbom=none --bare -t alpha
+          # GHCR can deny concurrent manifest pushes while it creates a new package
+          # and propagates repository access, so retry the publish step.
+          attempt=1
+          max_attempts=3
+          until ko build ./cmd/frpp --sbom=none --bare -t alpha; do
+            if [ "$attempt" -ge "$max_attempts" ]; then
+              echo "ko build failed after ${attempt} attempts" >&2
+              exit 1
+            fi
+            echo "ko build failed (attempt ${attempt}/${max_attempts}); retrying in 10s..." >&2
+            attempt=$((attempt + 1))
+            sleep 10
+          done
