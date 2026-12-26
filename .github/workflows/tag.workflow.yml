@@ -3,12 +3,21 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: tag-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   build-static:
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.ref_name }}
+      KO_DOCKER_REPO: ghcr.io/stevenzxs/frp-store
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,31 +50,39 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Compile server
         run: bash ./build.sh
-      - name: Tag Release
-        uses: "marvinpinto/action-automatic-releases@latest"
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          prerelease: false
-          automatic_release_tag: ${{ github.ref_name }}
-          files: |
-            dist/*
-      - name: Latest Release
-        uses: "marvinpinto/action-automatic-releases@latest"
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          prerelease: false
-          automatic_release_tag: latest
-          files: |
-            dist/*
+      - name: Publish tag and latest releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          TAG="${GITHUB_REF_NAME}"
+          assets=(dist/*)
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "No build artifacts found in dist/" >&2
+            exit 1
+          fi
+          printf 'Uploading %d assets:\n' "${#assets[@]}"
+          printf '  %s\n' "${assets[@]}"
+          notes="Release ${TAG} built from ${GITHUB_SHA} (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+          publish_release() {
+            local tag="$1"
+            shift
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes "$notes" "$@"
+              gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
+            else
+              gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --notes "$notes" "$@" "${assets[@]}"
+            fi
+          }
+          publish_release "$TAG" --latest
+          publish_release latest
       - name: Setup ko
         uses: ko-build/setup-ko@v0.9
+      - name: Publish container image to GHCR
         env:
-          KO_DOCKER_REPO: docker.io/vaalacat/frp-panel
-      - name: Build image with ko
-        env:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "${password}" | ko login docker.io --username ${username} --password-stdin
-          ko build ./cmd/frpp --sbom=none --bare -t ${{ github.ref_name }}
-          ko build ./cmd/frpp --sbom=none --bare -t latest
+          set -euo pipefail
+          echo "$GH_TOKEN" | ko login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          ko build ./cmd/frpp --sbom=none --bare -t "${GITHUB_REF_NAME}" -t latest

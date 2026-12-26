@@ -3,12 +3,21 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: tag-release-workerd-${{ github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   build-static:
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.ref_name }}
+      KO_DOCKER_REPO: ghcr.io/stevenzxs/frp-store
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,14 +52,11 @@ jobs:
         run: bash ./build.sh --current
       - name: Setup ko
         uses: ko-build/setup-ko@v0.9
+      - name: Publish workerd image to GHCR
         env:
-          KO_DOCKER_REPO: docker.io/vaalacat/frp-panel
-      - name: Build image with ko
-        env:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           mv .ko.workerd.yaml .ko.yaml
-          echo "${password}" | ko login docker.io --username ${username} --password-stdin
-          ko build ./cmd/frpp --sbom=none --bare -t ${{ github.ref_name }}-workerd
-          ko build ./cmd/frpp --sbom=none --bare -t latest-workerd
+          echo "$GH_TOKEN" | ko login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          ko build ./cmd/frpp --sbom=none --bare -t "${GITHUB_REF_NAME}-workerd" -t latest-workerd

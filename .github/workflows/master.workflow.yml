@@ -2,15 +2,22 @@ name: Master Release
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: master-release
+  cancel-in-progress: false
 
 jobs:
   build-static:
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: alpha
+      KO_DOCKER_REPO: ghcr.io/stevenzxs/frp-store
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,20 +50,33 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Compile server
         run: bash ./build.sh
-      - uses: "marvinpinto/action-automatic-releases@latest"
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          prerelease: true
-          automatic_release_tag: alpha
-          files: |
-            dist/*
+      - name: Publish alpha pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: alpha
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(dist/*)
+          if [ ${#assets[@]} -eq 0 ]; then
+            echo "No build artifacts found in dist/" >&2
+            exit 1
+          fi
+          printf 'Uploading %d assets:\n' "${#assets[@]}"
+          printf '  %s\n' "${assets[@]}"
+          notes="Automatic alpha build from ${GITHUB_SHA} on ${GITHUB_REF_NAME} (run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --title "Alpha Build" --notes "$notes"
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Alpha Build" --notes "$notes" "${assets[@]}"
+          fi
       - name: Setup ko
         uses: ko-build/setup-ko@v0.9
+      - name: Publish container image to GHCR
         env:
-          KO_DOCKER_REPO: docker.io/vaalacat/frp-panel
-      - env:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "${password}" | ko login docker.io --username ${username} --password-stdin
+          set -euo pipefail
+          echo "$GH_TOKEN" | ko login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           ko build ./cmd/frpp --sbom=none --bare -t alpha
