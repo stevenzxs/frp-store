@@ -24,6 +24,12 @@ func RegisterHandler(c *app.Context, req *pb.RegisterRequest) (*pb.RegisterRespo
 	if username == "" || password == "" || email == "" {
 		return nil, fmt.Errorf("invalid username or password or email")
 	}
+	if confirm := req.GetConfirmPassword(); confirm != "" && confirm != password {
+		return nil, fmt.Errorf("passwords do not match")
+	}
+	if err := validatePasswordPolicy(password); err != nil {
+		return nil, err
+	}
 
 	userCount, err := dao.NewQuery(c).AdminCountUsers()
 	if err != nil {
@@ -40,9 +46,10 @@ func RegisterHandler(c *app.Context, req *pb.RegisterRequest) (*pb.RegisterRespo
 		return nil, err
 	}
 
-	// 首个管理员在未配置 SMTP 的初始化场景下可跳过验证码；其余情况强制校验。
-	smtpCfg := c.GetApp().GetRuntimeConfig().Smtp
-	if userCount > 0 || (smtpCfg != nil && smtpCfg.Host != "") {
+	if userCount == 0 && c.GetApp().GetConfig().App.RequireEmailCodeForFirstAdmin && !smtpConfigured(c) {
+		return nil, fmt.Errorf("email service is not configured; cannot require email verification code for the first admin")
+	}
+	if registerEmailCodeRequired(c, userCount) {
 		code := strings.TrimSpace(req.GetEmailCode())
 		if code == "" {
 			return nil, fmt.Errorf("email_code is required")
@@ -63,15 +70,16 @@ func RegisterHandler(c *app.Context, req *pb.RegisterRequest) (*pb.RegisterRespo
 		Email:    email,
 		Status:   models.STATUS_NORMAL,
 		Role:     defs.UserRole_Normal,
+		RoleKey:  defs.RoleUser,
 		Token:    uuid.New().String(),
 	}
 
 	if userCount == 0 {
 		newUser.Role = defs.UserRole_Admin
+		newUser.RoleKey = defs.RoleSuperAdmin
 	}
 
-	err = dao.NewMutation(c).CreateUser(newUser)
-	if err != nil {
+	if err := dao.NewMutation(c).CreateUser(newUser); err != nil {
 		return nil, err
 	}
 

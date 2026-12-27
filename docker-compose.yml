@@ -1,0 +1,18 @@
+services:
+  frpp-master:
+    image: frp-store:local
+    container_name: frp-store
+    command: master
+    ports:
+      - "9881:9881"
+      - "9882:9882"
+    environment:
+      APP_GLOBAL_SECRET: "frp-store-local-9f3a7c2e1b6d4f8a"
+      APP_ENABLE_REGISTER: "true"
+      MASTER_API_HOST: "localhost"
+      MASTER_RPC_HOST: "127.0.0.1"
+      CLIENT_API_URL: "http://localhost:9881"
+      CLIENT_RPC_URL: "grpc://localhost:9882"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

@@ -20,6 +20,7 @@ type UserInfo interface {
 	GetHashedPassword() string
 	GetStatus() int
 	GetRole() string
+	GetRoleKey() string
 	GetToken() string
 	GetTenantID() int
 	GetSafeUserInfo() UserEntity
@@ -30,17 +31,21 @@ type UserInfo interface {
 var _ UserInfo = (*UserEntity)(nil)
 
 type UserEntity struct {
-	UserID    int    `json:"user_id" gorm:"primaryKey"`
-	UserName  string `json:"user_name" gorm:"type:varchar(255);uniqueIndex;not null"`
-	Password  string `json:"password"`
-	Email     string `json:"email" gorm:"type:varchar(255);uniqueIndex;not null"`
-	Status    int    `json:"status"`
-	Role      string `json:"role"`
-	TenantID  int    `json:"tenant_id"`
-	Token     string `json:"token"`
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	DeletedAt gorm.DeletedAt `gorm:"index"`
+	UserID           int        `json:"user_id" gorm:"primaryKey"`
+	UserName         string     `json:"user_name" gorm:"type:varchar(255);uniqueIndex;not null"`
+	Password         string     `json:"password"`
+	Email            string     `json:"email" gorm:"type:varchar(255);uniqueIndex;not null"`
+	Status           int        `json:"status"`
+	Role             string     `json:"role"`
+	RoleKey          string     `json:"role_key" gorm:"column:role_key;size:64;index"`
+	TenantID         int        `json:"tenant_id"`
+	Token            string     `json:"token"`
+	LastLoginAt      *time.Time `json:"last_login_at"`
+	LoginFailedCount int        `json:"login_failed_count"`
+	LockedUntil      *time.Time `json:"locked_until"`
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	DeletedAt        gorm.DeletedAt `gorm:"index"`
 
 	Groups []*UserGroup `json:"groups,omitempty" gorm:"many2many:user_group_memberships;"`
 }
@@ -73,6 +78,10 @@ func (u *UserEntity) GetRole() string {
 	return u.Role
 }
 
+func (u *UserEntity) GetRoleKey() string {
+	return defs.RoleKeyForUser(u.RoleKey, u.Role)
+}
+
 func (u *UserEntity) GetTenantID() int {
 	return u.TenantID
 }
@@ -88,6 +97,7 @@ func (u *UserEntity) GetSafeUserInfo() UserEntity {
 		Email:    u.Email,
 		Status:   u.Status,
 		Role:     u.Role,
+		RoleKey:  u.GetRoleKey(),
 	}
 }
 
@@ -102,9 +112,24 @@ func (u *UserEntity) Valid() bool {
 }
 
 func (u *UserEntity) IsAdmin() bool {
-	return u.Role == defs.UserRole_Admin
+	if u == nil {
+		return false
+	}
+	if u.Role == defs.UserRole_Admin {
+		return true
+	}
+	roleKey := u.GetRoleKey()
+	if defs.IsAdminRoleKey(roleKey) {
+		return true
+	}
+	// 自定义角色只要不是普通用户/访客即按管理员类角色处理。
+	return roleKey != "" && roleKey != defs.RoleUser && roleKey != defs.RoleGuest
 }
 
 func (u *User) TableName() string {
+	return "users"
+}
+
+func (u *UserEntity) TableName() string {
 	return "users"
 }

@@ -33,12 +33,18 @@ func SignTokenHandler(ctx *app.Context, req *pb.SignTokenRequest) (*pb.SignToken
 		}
 	}
 
-	token, err := utils.GetJwtTokenFromMap(conf.JWTSecret(cfg),
+	keyVersion := ctx.GetApp().GetRuntimeConfig().JWTKeyVersion
+	if keyVersion < 1 {
+		keyVersion = 1
+	}
+	secret := conf.ActiveJWTSecret(cfg, ctx.GetApp().GetRuntimeConfig().JWTSigningKey)
+	token, err := utils.GetJwtTokenFromMap(secret,
 		time.Now().Unix(),
 		int64(expiresIn),
 		map[string]interface{}{
 			defs.UserIDKey:                   userInfo.GetUserID(),
 			defs.TokenPayloadKey_Permissions: permissions,
+			defs.TokenPayloadKey_KeyVersion:  keyVersion,
 		})
 	if err != nil {
 		logger.Logger(ctx).WithError(err).Errorf("get jwt token failed, req: [%s]", req.String())

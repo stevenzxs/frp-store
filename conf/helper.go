@@ -29,12 +29,23 @@ func MasterAPIListenAddr(cfg Config) string {
 	return fmt.Sprintf(":%d", cfg.Master.APIPort)
 }
 
+func ActiveJWTSecret(cfg Config, storedSecret string) string {
+	if storedSecret != "" {
+		return storedSecret
+	}
+	return JWTSecret(cfg)
+}
+
 func GetJWTWithPayload(cfg Config, uid int, payload map[string]interface{}) (string, error) {
+	return GetJWTWithSecretAndPayload(JWTSecret(cfg), uid, payload, int64(cfg.App.CookieAge))
+}
+
+func GetJWTWithSecretAndPayload(secret string, uid int, payload map[string]interface{}, expSec int64) (string, error) {
+	if payload == nil {
+		payload = make(map[string]interface{})
+	}
 	payload[defs.UserIDKey] = uid
-	return utils.GetJwtTokenFromMap(JWTSecret(cfg),
-		time.Now().Unix(),
-		int64(cfg.App.CookieAge),
-		payload)
+	return utils.GetJwtTokenFromMap(secret, time.Now().Unix(), expSec, payload)
 }
 
 func GetJWTWithAllPermission(cfg Config, uid int) string {

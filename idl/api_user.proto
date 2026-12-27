@@ -13,6 +13,20 @@ message GetUserInfoRequest {}
 message GetUserInfoResponse {
   optional common.Status status = 1;
   optional common.User user_info = 2;
+  optional string role_key = 3;
+  optional string role_name = 4;
+  repeated string menu_permissions = 5;
+  repeated string button_permissions = 6;
+  optional int64 permission_version = 7;
+}
+
+message ChangePasswordRequest {
+  optional string current_password = 1;
+  optional string new_password = 2;
+}
+
+message ChangePasswordResponse {
+  optional common.Status status = 1;
 }
 
 message UpdateUserInfoRequest {
@@ -43,6 +57,9 @@ message GetPlatformInfoResponse {
   string agent_rpc_url = 20;
   string agent_api_url = 21;
   string agent_release_tag = 22;
+  optional string default_theme = 23;
+  optional bool show_footer = 24;
+  optional bool page_watermark = 25;
 }
 
 message OverviewTrafficBucket {

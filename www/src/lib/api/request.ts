@@ -57,15 +57,23 @@ type CodeTitleKey =
   | "common.errors.hasDependents"
   | "common.errors.conflict"
   | "common.errors.notFound"
+  | "common.errors.forbidden"
 const codeTitleKeys: Partial<Record<RespCode, CodeTitleKey>> = {
   [RespCode.HAS_DEPENDENTS]: "common.errors.hasDependents",
   [RespCode.CONFLICT]: "common.errors.conflict",
+  [RespCode.ALREADY_EXISTS]: "common.errors.conflict",
   [RespCode.NOT_FOUND]: "common.errors.notFound",
 }
 
 function getCodeTitleKey(error: unknown): CodeTitleKey | undefined {
   if (!(error instanceof ApiError) || error.localMessage || !error.code)
     return undefined
+  // 403 无权限使用独立标题；登录锁定等 200 业务码同用 FORBIDDEN 时保留原文。
+  if (
+    error.code === RespCode.FORBIDDEN &&
+    (error.httpStatus === 403 || error.kind === "http")
+  )
+    return "common.errors.forbidden"
   return codeTitleKeys[error.code]
 }
 

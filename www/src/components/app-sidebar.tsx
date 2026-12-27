@@ -194,6 +194,19 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+          {isAdminUser(user) && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                isActive={pathname === "/admin" || pathname.startsWith("/admin/")}
+                tooltip={t("admin.shell.adminEntry")}
+                render={<NavLink to="/admin/overview" />}
+                onClick={() => setOpenMobile(false)}
+              >
+                <LayoutDashboardIcon />
+                <span>{t("admin.shell.adminEntry")}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton
               isActive={

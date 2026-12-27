@@ -42,11 +42,25 @@ func rawInt32(view map[string]json.RawMessage, key string) int32 {
 }
 
 func projectTunnelByID(ctx *app.Context, id string) (*pb.ConsoleTunnelItem, error) {
-	record, err := dao.NewQuery(ctx).GetConsoleTunnel(common.GetUserInfo(ctx), id)
+	return projectTunnelByIDForUser(ctx, common.GetUserInfo(ctx), id)
+}
+
+func projectTunnelByIDForUser(ctx *app.Context, user models.UserInfo, id string) (*pb.ConsoleTunnelItem, error) {
+	record, err := dao.NewQuery(ctx).GetConsoleTunnel(user, id)
 	if err != nil {
 		return nil, err
 	}
 	return (&tunnelProjector{}).project(ctx, record)
+}
+
+// ProjectConsoleTunnel 供管理后台复用控制台隧道投影逻辑。
+func ProjectConsoleTunnel(ctx *app.Context, record *dao.ConsoleTunnelRecord) (*pb.ConsoleTunnelItem, error) {
+	return (&tunnelProjector{}).project(ctx, record)
+}
+
+// ConsoleTunnelStatusKind 返回控制台隧道的状态分类与运行版本。
+func ConsoleTunnelStatusKind(ctx *app.Context, record *dao.ConsoleTunnelRecord) (string, int64) {
+	return (&tunnelProjector{}).statusKind(ctx, record)
 }
 
 func (h *tunnelProjector) project(ctx *app.Context, record *dao.ConsoleTunnelRecord) (*pb.ConsoleTunnelItem, error) {
@@ -208,7 +222,11 @@ func GetConsoleTunnel(ctx *app.Context, req *pb.GetConsoleTunnelRequest) (*pb.Ge
 }
 
 func CreateConsoleTunnel(ctx *app.Context, req *pb.CreateConsoleTunnelRequest) (*pb.CreateConsoleTunnelResponse, error) {
-	user := common.GetUserInfo(ctx)
+	return CreateConsoleTunnelForUser(ctx, common.GetUserInfo(ctx), req)
+}
+
+// CreateConsoleTunnelForUser 以指定用户身份创建控制台隧道，供管理员代用户新增隧道复用。
+func CreateConsoleTunnelForUser(ctx *app.Context, user models.UserInfo, req *pb.CreateConsoleTunnelRequest) (*pb.CreateConsoleTunnelResponse, error) {
 	name := strings.TrimSpace(req.GetName())
 	if user == nil || !user.Valid() || name == "" || utf8.RuneCountInString(name) > 64 {
 		return nil, fmt.Errorf("invalid tunnel name")
@@ -225,7 +243,7 @@ func CreateConsoleTunnel(ctx *app.Context, req *pb.CreateConsoleTunnelRequest) (
 	if localIP == "" {
 		localIP = "127.0.0.1"
 	}
-	server, err := requireSharedServer(ctx, req.GetNodeId())
+	server, err := requireSharedServerForUser(ctx, user, req.GetNodeId())
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +349,7 @@ func CreateConsoleTunnel(ctx *app.Context, req *pb.CreateConsoleTunnelRequest) (
 	if len(result.Changes) > 0 {
 		proxy.NotifyFRPServiceChanges(ctx, result.Changes)
 	}
-	item, err := projectTunnelByID(ctx, result.Proxy.FRPClientProxyID)
+	item, err := projectTunnelByIDForUser(ctx, user, result.Proxy.FRPClientProxyID)
 	if err != nil {
 		return nil, err
 	}
@@ -379,8 +397,12 @@ func DeleteConsoleTunnel(ctx *app.Context, req *pb.DeleteConsoleTunnelRequest) (
 }
 
 func requireSharedServer(ctx *app.Context, serverID string) (*models.FRPServer, error) {
+	return requireSharedServerForUser(ctx, common.GetUserInfo(ctx), serverID)
+}
+
+func requireSharedServerForUser(ctx *app.Context, user models.UserInfo, serverID string) (*models.FRPServer, error) {
 	var server models.FRPServer
-	err := ctx.GetApp().GetDBManager().GetDefaultDB().Where("tenant_id = ? AND frp_server_id = ?", common.GetUserInfo(ctx).GetTenantID(), serverID).First(&server).Error
+	err := ctx.GetApp().GetDBManager().GetDefaultDB().Where("tenant_id = ? AND frp_server_id = ?", user.GetTenantID(), serverID).First(&server).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) || !server.Sharing.Data().Enabled {
 		return nil, fmt.Errorf("shared gateway is not available")
 	}

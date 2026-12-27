@@ -15,10 +15,41 @@ import {
   clearSession,
   $session,
   isSessionCurrent,
+  setSessionIdentity,
   setSessionToken,
-  setSessionUser,
+  type SessionPermissions,
 } from "./session"
 import { getUserInfo } from "./user"
+import { adminRoleKeyForUser } from "../authz"
+import { defaultPermissionsForRole } from "../admin/permissions"
+import type { GetUserInfoResponse } from "../pb/api_user"
+
+// 从生成类型提取权限字段；仅当响应完全没有权限信息时按旧角色字段兜底。
+export function permissionsFromUserInfo(
+  response: GetUserInfoResponse
+): SessionPermissions {
+  const user = response.userInfo
+  const roleKey = response.roleKey || adminRoleKeyForUser(user)
+  const roleName = response.roleName || undefined
+  const menuPermissions = response.menuPermissions ?? []
+  const buttonPermissions = response.buttonPermissions ?? []
+  const hasServerPermissions =
+    !!response.roleKey ||
+    menuPermissions.length > 0 ||
+    buttonPermissions.length > 0 ||
+    (response.permissionVersion ?? 0n) > 0n
+  const defaults = defaultPermissionsForRole(roleKey, user?.role)
+  return {
+    roleKey,
+    roleName,
+    menuPermissions: hasServerPermissions
+      ? menuPermissions
+      : [...defaults.menus],
+    buttonPermissions: hasServerPermissions
+      ? buttonPermissions
+      : [...defaults.buttons],
+  }
+}
 
 export async function login(
   req: LoginRequest,
@@ -32,6 +63,8 @@ export async function login(
     req,
     options
   )
+  if (response.twoFactorRequired)
+    throw new ApiError("two_factor_required", { kind: "business" })
   if (!response.token)
     throw new ApiError("登录响应缺少 token", {
       kind: "decode",
@@ -48,7 +81,7 @@ export async function login(
         kind: "decode",
         localMessage: { key: "common.errors.missingUser" },
       })
-    setSessionUser(identity.userInfo)
+    setSessionIdentity(identity.userInfo, permissionsFromUserInfo(identity))
   } catch (error) {
     if ($session.get() === loginSession) clearSession()
     throw error
@@ -123,5 +156,5 @@ export async function restoreSession(options?: RequestOptions): Promise<void> {
       kind: "decode",
       localMessage: { key: "common.errors.missingUser" },
     })
-  setSessionUser(response.userInfo)
+  setSessionIdentity(response.userInfo, permissionsFromUserInfo(response))
 }

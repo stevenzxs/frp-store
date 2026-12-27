@@ -25,6 +25,7 @@ type AgentConfig struct {
 	APIURL                string            `env:"API_URL" env-description:"master API URL, support http/https"`
 	TLSRPC                bool              `env:"TLS_RPC" env-default:"true" env-description:"use tls for rpc connection"`
 	TLSInsecureSkipVerify bool              `env:"TLS_INSECURE_SKIP_VERIFY" env-default:"false" env-description:"skip tls verify"`
+	InstallBinarySource   string            `env:"INSTALL_BINARY_SOURCE" env-default:"auto" env-description:"binary source used by node auto install: auto, github or master"`
 	Features              AgentFeatures     `env-prefix:"FEATURES_"`
 	Worker                AgentWorkerConfig `env-prefix:"WORKER_" env-description:"worker's config"`
 }
@@ -49,27 +50,36 @@ type AgentWorkerConfig struct {
 type Config struct {
 	Agent AgentConfig `env-prefix:"AGENT_"`
 	App   struct {
-		UseGvisorNet   bool   `env:"USE_GVISOR_NET" env-default:"false" env-description:"use gvisor netstack for TUN device"`
-		GlobalSecret   string `env:"GLOBAL_SECRET" env-default:"frp-panel" env-description:"global secret, used in manager gen secret, keep it safe"`
-		CookieAge      int    `env:"COOKIE_AGE" env-default:"86400" env-description:"cookie age in second, default is 1 day"`
-		CookieName     string `env:"COOKIE_NAME" env-default:"frpp-v02-cookie" env-description:"cookie name"`
-		CookiePath     string `env:"COOKIE_PATH" env-default:"/" env-description:"cookie path"`
-		CookieDomain   string `env:"COOKIE_DOMAIN" env-default:"" env-description:"cookie domain"`
-		CookieSecure   bool   `env:"COOKIE_SECURE" env-default:"false" env-description:"cookie secure"`
-		CookieHTTPOnly bool   `env:"COOKIE_HTTP_ONLY" env-default:"true" env-description:"cookie http only"`
-		EnableRegister bool   `env:"ENABLE_REGISTER" env-default:"true" env-description:"enable register, set false to only allow the first admin to register"`
-		GithubProxyUrl string `env:"GITHUB_PROXY_URL" env-default:"https://ghfast.top/" env-description:"github proxy url"`
+		UseGvisorNet                  bool   `env:"USE_GVISOR_NET" env-default:"false" env-description:"use gvisor netstack for TUN device"`
+		GlobalSecret                  string `env:"GLOBAL_SECRET" env-default:"frp-panel" env-description:"global secret, used in manager gen secret, keep it safe"`
+		CookieAge                     int    `env:"COOKIE_AGE" env-default:"86400" env-description:"cookie age in second, default is 1 day"`
+		CookieName                    string `env:"COOKIE_NAME" env-default:"frpp-v02-cookie" env-description:"cookie name"`
+		CookiePath                    string `env:"COOKIE_PATH" env-default:"/" env-description:"cookie path"`
+		CookieDomain                  string `env:"COOKIE_DOMAIN" env-default:"" env-description:"cookie domain"`
+		CookieSecure                  bool   `env:"COOKIE_SECURE" env-default:"false" env-description:"cookie secure"`
+		CookieHTTPOnly                bool   `env:"COOKIE_HTTP_ONLY" env-default:"true" env-description:"cookie http only"`
+		EnableRegister                bool   `env:"ENABLE_REGISTER" env-default:"true" env-description:"enable register, set false to only allow the first admin to register"`
+		RequireEmailCodeForFirstAdmin bool   `env:"REQUIRE_EMAIL_CODE_FOR_FIRST_ADMIN" env-default:"false" env-description:"require email code when initializing the first admin"`
+		GithubProxyUrl                string `env:"GITHUB_PROXY_URL" env-default:"https://ghfast.top/" env-description:"github proxy url"`
+		ReleaseRepo                   string `env:"RELEASE_REPO" env-default:"stevenzxs/frp-store" env-description:"github repository (owner/name) hosting release assets"`
+		DockerImage                   string `env:"DOCKER_IMAGE" env-default:"ghcr.io/stevenzxs/frp-store" env-description:"container image repository hosting master and agent"`
+		ReleaseProbe                  bool   `env:"RELEASE_PROBE" env-default:"true" env-description:"probe github release assets before reporting availability"`
 	} `env-prefix:"APP_"`
 	Master struct {
-		APIPort     int    `env:"API_PORT" env-default:"9881" env-description:"master api port"`
-		APIHost     string `env:"API_HOST" env-description:"master host, can behind proxy like cdn"`
-		APIScheme   string `env:"API_SCHEME" env-default:"http" env-description:"master api scheme"`
-		CacheSize   int    `env:"CACHE_SIZE" env-default:"10" env-description:"cache size in MB"`
-		RPCHost     string `env:"RPC_HOST" env-default:"127.0.0.1" env-description:"master host, is a public ip or domain"`
-		RPCPort     int    `env:"RPC_PORT" env-default:"9882" env-description:"master rpc port"`
-		GeoIPDBPath string `env:"GEOIP_DB_PATH" env-default:"/data/frpp-v02/geoip.mmdb" env-description:"local .mmdb path for node geolocation"`
-		GeoIPDBURL  string `env:"GEOIP_DB_URL" env-description:"optional .mmdb or .mmdb.gz download URL"`
+		APIPort      int    `env:"API_PORT" env-default:"9881" env-description:"master api port"`
+		APIHost      string `env:"API_HOST" env-description:"master host, can behind proxy like cdn"`
+		APIScheme    string `env:"API_SCHEME" env-default:"http" env-description:"master api scheme"`
+		PublicAPIURL string `env:"PUBLIC_API_URL" env-description:"master API URL announced to remote nodes, e.g. http://1.2.3.4:9881 or https://frp.example.com"`
+		CacheSize    int    `env:"CACHE_SIZE" env-default:"10" env-description:"cache size in MB"`
+		RPCHost      string `env:"RPC_HOST" env-default:"127.0.0.1" env-description:"master host, is a public ip or domain"`
+		RPCPort      int    `env:"RPC_PORT" env-default:"9882" env-description:"master rpc port"`
+		GeoIPDBPath  string `env:"GEOIP_DB_PATH" env-default:"/data/frpp-v02/geoip.mmdb" env-description:"local .mmdb path for node geolocation"`
+		GeoIPDBURL   string `env:"GEOIP_DB_URL" env-description:"optional .mmdb or .mmdb.gz download URL"`
 	} `env-prefix:"MASTER_"`
+	Node struct {
+		InstallConcurrency       int `env:"INSTALL_CONCURRENCY" env-default:"3" env-description:"max concurrent SSH node install tasks"`
+		InstallWaitOnlineSeconds int `env:"INSTALL_WAIT_ONLINE_SECONDS" env-default:"60" env-description:"seconds to wait for a newly installed node to come online"`
+	} `env-prefix:"NODE_"`
 	DB struct {
 		Type      string `env:"TYPE" env-default:"sqlite3" env-description:"db type, mysql or sqlite3 and so on"`
 		DSN       string `env:"DSN" env-default:"/data/frpp-v02/master.db?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)" env-description:"db dsn, for sqlite is path, other is dsn, look at https://github.com/go-sql-driver/mysql#dsn-data-source-name"`

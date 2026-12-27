@@ -40,4 +40,5 @@ type APIPermission struct {
 
 const (
 	TokenPayloadKey_Permissions = "permissions"
+	TokenPayloadKey_KeyVersion  = "kv"
 )

@@ -45,6 +45,7 @@ func migrateCore(db *gorm.DB) error {
 	for _, model := range []interface{ TableName() string }{
 		&Agent{}, &FRPClient{}, &FRPClientProxy{}, &FRPClientVisitor{}, &FRPServer{},
 		&User{}, &Cert{}, &Worker{}, &UserGroup{}, &WireGuard{}, &Network{}, &Endpoint{}, &SystemSetting{}, &EmailVerificationCode{}, &UserDomain{},
+		&Role{}, &Menu{}, &RoleMenuPermission{}, &RoleButtonPermission{}, &UserPasswordHistory{},
 	} {
 		if err := db.AutoMigrate(model); err != nil {
 			return fmt.Errorf("migrate %s: %w", model.TableName(), err)
@@ -57,6 +58,9 @@ func migrateCore(db *gorm.DB) error {
 	}
 	if err := db.AutoMigrate(&WireGuardLink{}); err != nil {
 		return fmt.Errorf("migrate wireguard_links: %w", err)
+	}
+	if err := seedAdminData(db); err != nil {
+		return err
 	}
 	return nil
 }

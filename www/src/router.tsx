@@ -3,10 +3,15 @@ import { useStore } from "@nanostores/react"
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router"
 import { $session } from "@/lib/api/session"
 import { getReturnPath } from "@/lib/return-path"
-import { defaultHomeForUser, isAdminUser } from "@/lib/authz"
+import {
+  defaultHomeForUser,
+  isAdminUser,
+  resolveSessionPermissions,
+} from "@/lib/authz"
 import { AppLayout } from "@/components/app-layout"
 import { LoginPage } from "@/app/login"
 import { RegisterPage } from "@/app/register"
+import { ForgotPasswordPage } from "@/app/forgot-password"
 import { NotFoundPage } from "@/app/not-found"
 
 // 按需加载页面模块，取其中名为 name 的导出
@@ -138,6 +143,50 @@ const SettingsLayout = lazyPage(
   "SettingsLayout"
 )
 const SystemPage = lazyPage(() => import("@/app/settings/system"), "SystemPage")
+const AdminLayout = lazyPage(
+  () => import("@/components/admin/admin-layout"),
+  "AdminLayout"
+)
+const AdminOverviewRoute = lazyPage(
+  () => import("@/app/admin/overview"),
+  "AdminOverviewRoute"
+)
+const AdminNodesRoute = lazyPage(
+  () => import("@/app/admin/nodes"),
+  "AdminNodesRoute"
+)
+const AdminTunnelsRoute = lazyPage(
+  () => import("@/app/admin/tunnels"),
+  "AdminTunnelsRoute"
+)
+const AdminDomainsRoute = lazyPage(
+  () => import("@/app/admin/domains"),
+  "AdminDomainsRoute"
+)
+const AdminDownloadsRoute = lazyPage(
+  () => import("@/app/admin/downloads"),
+  "AdminDownloadsRoute"
+)
+const AdminUsersRoute = lazyPage(
+  () => import("@/app/admin/users"),
+  "AdminUsersRoute"
+)
+const AdminRolesRoute = lazyPage(
+  () => import("@/app/admin/roles"),
+  "AdminRolesRoute"
+)
+const AdminMenusRoute = lazyPage(
+  () => import("@/app/admin/menus"),
+  "AdminMenusRoute"
+)
+const AdminSettingsRoute = lazyPage(
+  () => import("@/app/admin/settings"),
+  "AdminSettingsRoute"
+)
+const AdminAuditRoute = lazyPage(
+  () => import("@/app/admin/audit"),
+  "AdminAuditRoute"
+)
 
 function RequireUser({ signedIn }: { signedIn: boolean }) {
   const location = useLocation()
@@ -155,6 +204,29 @@ function RequireAdmin({ isAdmin }: { isAdmin: boolean }) {
     ? "/settings/account"
     : "/console/dashboard"
   return <Navigate to={target} replace />
+}
+
+const adminAreaMenuCodes = [
+  "admin:overview",
+  "admin:node:list",
+  "admin:tunnel:list",
+  "admin:domain:list",
+  "admin:download:list",
+  "system:user:list",
+  "system:role:list",
+  "system:menu:list",
+  "system:setting:view",
+]
+
+function RequireAdminArea() {
+  const session = useStore($session)
+  const permissions = resolveSessionPermissions(session)
+  if (
+    isAdminUser(session.user) ||
+    adminAreaMenuCodes.some((code) => permissions.menuCodes.has(code))
+  )
+    return <Outlet />
+  return <Navigate to="/console/dashboard" replace />
 }
 
 export function AppRouter() {
@@ -175,7 +247,31 @@ export function AppRouter() {
           user ? <Navigate to={landingPath} replace /> : <RegisterPage />
         }
       />
+      <Route
+        path="/forgot-password"
+        element={
+          user ? <Navigate to={landingPath} replace /> : <ForgotPasswordPage />
+        }
+      />
       <Route element={<RequireUser signedIn={!!user} />}>
+        <Route element={<RequireAdminArea />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route
+              index
+              element={<Navigate to="/admin/overview" replace />}
+            />
+            <Route path="overview" element={<AdminOverviewRoute />} />
+            <Route path="nodes" element={<AdminNodesRoute />} />
+            <Route path="tunnels" element={<AdminTunnelsRoute />} />
+            <Route path="domains" element={<AdminDomainsRoute />} />
+            <Route path="downloads" element={<AdminDownloadsRoute />} />
+            <Route path="system/users" element={<AdminUsersRoute />} />
+            <Route path="system/roles" element={<AdminRolesRoute />} />
+            <Route path="system/menus" element={<AdminMenusRoute />} />
+            <Route path="settings" element={<AdminSettingsRoute />} />
+            <Route path="ops/audit" element={<AdminAuditRoute />} />
+          </Route>
+        </Route>
         <Route element={<AppLayout />}>
           <Route
             path="/console"

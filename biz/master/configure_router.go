@@ -3,6 +3,7 @@ package master
 import (
 	"embed"
 
+	adminHandler "github.com/VaalaCat/frp-panel/biz/master/admin"
 	"github.com/VaalaCat/frp-panel/biz/master/agent"
 	"github.com/VaalaCat/frp-panel/biz/master/auth"
 	consoleHandler "github.com/VaalaCat/frp-panel/biz/master/console"
@@ -37,6 +38,7 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 	api.POST("/v2/auth/login", app.Wrapper(appInstance, auth.LoginHandler))
 	api.POST("/v2/auth/register", app.Wrapper(appInstance, auth.RegisterHandler))
 	api.POST("/v2/auth/send-email-code", app.Wrapper(appInstance, auth.SendEmailCodeHandler))
+	api.POST("/v2/auth/forgot-password", app.Wrapper(appInstance, auth.ForgotPasswordHandler))
 	api.GET("/v2/auth/register-status", app.Wrapper(appInstance, auth.GetRegisterStatusHandler))
 	api.GET("/v2/auth/logout", auth.RemoveJWTHandler(appInstance))
 
@@ -146,7 +148,66 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 	{
 		userRouter.POST("/get", app.Wrapper(appInstance, user.GetUserInfoHandler))
 		userRouter.POST("/update", app.Wrapper(appInstance, user.UpdateUserInfoHander))
+		userRouter.POST("/change-password", app.WrapperAdmin(appInstance, user.ChangePasswordHandler))
 		userRouter.POST("/sign-token", app.Wrapper(appInstance, user.SignTokenHandler))
+	}
+	adminRouter := v2.Group("/admin", middleware.AdminPermission(appInstance))
+	{
+		adminRouter.POST("/permissions/catalog", app.WrapperAdmin(appInstance, adminHandler.GetAdminPermissionCatalog))
+		adminRouter.POST("/overview/get", app.WrapperAdmin(appInstance, adminHandler.GetAdminOverview))
+		adminRouter.POST("/options/get", app.WrapperAdmin(appInstance, adminHandler.GetAdminOptions))
+
+		adminRouter.POST("/nodes/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminNodes))
+		adminRouter.POST("/nodes/create", app.WrapperAdmin(appInstance, adminHandler.CreateAdminNode))
+		adminRouter.POST("/nodes/update", app.WrapperAdmin(appInstance, adminHandler.UpdateAdminNode))
+		adminRouter.POST("/nodes/check", app.WrapperAdmin(appInstance, adminHandler.CheckAdminNode))
+		adminRouter.POST("/nodes/delete", app.WrapperAdmin(appInstance, adminHandler.DeleteAdminNode))
+		adminRouter.POST("/nodes/export", app.WrapperAdmin(appInstance, adminHandler.ExportAdminNodes))
+		adminRouter.POST("/nodes/install", app.WrapperAdmin(appInstance, adminHandler.InstallAdminNode))
+		adminRouter.POST("/nodes/install/status", app.WrapperAdmin(appInstance, adminHandler.GetAdminNodeInstallStatus))
+		adminRouter.POST("/downloads/get", app.WrapperAdmin(appInstance, adminHandler.GetAdminDownloads))
+
+		adminRouter.POST("/tunnels/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminTunnels))
+		adminRouter.POST("/tunnels/create", app.WrapperAdmin(appInstance, adminHandler.CreateAdminTunnel))
+		adminRouter.POST("/tunnels/update", app.WrapperAdmin(appInstance, adminHandler.UpdateAdminTunnel))
+		adminRouter.POST("/tunnels/toggle", app.WrapperAdmin(appInstance, adminHandler.ToggleAdminTunnel))
+		adminRouter.POST("/tunnels/delete", app.WrapperAdmin(appInstance, adminHandler.DeleteAdminTunnel))
+		adminRouter.POST("/tunnels/export", app.WrapperAdmin(appInstance, adminHandler.ExportAdminTunnels))
+
+		adminRouter.POST("/domains/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminDomains))
+		adminRouter.POST("/domains/create", app.WrapperAdmin(appInstance, adminHandler.CreateAdminDomain))
+		adminRouter.POST("/domains/verify", app.WrapperAdmin(appInstance, adminHandler.VerifyAdminDomain))
+		adminRouter.POST("/domains/check-dns", app.WrapperAdmin(appInstance, adminHandler.CheckAdminDomainDNS))
+		adminRouter.POST("/domains/delete", app.WrapperAdmin(appInstance, adminHandler.DeleteAdminDomain))
+		adminRouter.POST("/domains/export", app.WrapperAdmin(appInstance, adminHandler.ExportAdminDomains))
+
+		adminRouter.POST("/users/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminUsers))
+		adminRouter.POST("/users/create", app.WrapperAdmin(appInstance, adminHandler.CreateAdminUser))
+		adminRouter.POST("/users/update", app.WrapperAdmin(appInstance, adminHandler.UpdateAdminUser))
+		adminRouter.POST("/users/toggle-status", app.WrapperAdmin(appInstance, adminHandler.ToggleAdminUserStatus))
+		adminRouter.POST("/users/delete", app.WrapperAdmin(appInstance, adminHandler.DeleteAdminUser))
+		adminRouter.POST("/users/reset-password", app.WrapperAdmin(appInstance, adminHandler.ResetAdminUserPassword))
+		adminRouter.POST("/users/export", app.WrapperAdmin(appInstance, adminHandler.ExportAdminUsers))
+
+		adminRouter.POST("/roles/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminRoles))
+		adminRouter.POST("/roles/create", app.WrapperAdmin(appInstance, adminHandler.CreateAdminRole))
+		adminRouter.POST("/roles/update", app.WrapperAdmin(appInstance, adminHandler.UpdateAdminRole))
+		adminRouter.POST("/roles/delete", app.WrapperAdmin(appInstance, adminHandler.DeleteAdminRole))
+		adminRouter.POST("/roles/menu-permissions/get", app.WrapperAdmin(appInstance, adminHandler.GetRoleMenuPermissions))
+		adminRouter.POST("/roles/menu-permissions/save", app.WrapperAdmin(appInstance, adminHandler.SaveRoleMenuPermissions))
+		adminRouter.POST("/roles/button-permissions/get", app.WrapperAdmin(appInstance, adminHandler.GetRoleButtonPermissions))
+		adminRouter.POST("/roles/button-permissions/save", app.WrapperAdmin(appInstance, adminHandler.SaveRoleButtonPermissions))
+		adminRouter.POST("/roles/button-permissions/reset", app.WrapperAdmin(appInstance, adminHandler.ResetRoleButtonPermissions))
+
+		adminRouter.POST("/menus/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminMenus))
+		adminRouter.POST("/menus/create", app.WrapperAdmin(appInstance, adminHandler.CreateAdminMenu))
+		adminRouter.POST("/menus/update", app.WrapperAdmin(appInstance, adminHandler.UpdateAdminMenu))
+		adminRouter.POST("/menus/delete", app.WrapperAdmin(appInstance, adminHandler.DeleteAdminMenu))
+
+		adminRouter.POST("/settings/get", app.WrapperAdmin(appInstance, adminHandler.GetAdminSettings))
+		adminRouter.POST("/settings/update", app.WrapperAdmin(appInstance, adminHandler.UpdateAdminSettings))
+		adminRouter.POST("/settings/test-email", app.WrapperAdmin(appInstance, adminHandler.TestAdminEmail))
+		adminRouter.POST("/settings/rotate-key", app.WrapperAdmin(appInstance, adminHandler.RotateAdminKey))
 	}
 	deviceConsoleRouter := v2.Group("/console/devices")
 	{

@@ -2,6 +2,7 @@ package common
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -13,7 +14,7 @@ type ReqType = any
 
 func GetProtoRequest[T ReqType](c *gin.Context) (r *T, err error) {
 	r = new(T)
-	if c.ContentType() == "application/x-protobuf" {
+	if strings.Contains(strings.ToLower(c.ContentType()), "application/x-protobuf") {
 		err = c.Copy().ShouldBindWith(r, binding.ProtoBuf)
 		if err != nil {
 			return nil, err
@@ -22,6 +23,9 @@ func GetProtoRequest[T ReqType](c *gin.Context) (r *T, err error) {
 		b, err := c.Copy().GetRawData()
 		if err != nil {
 			return nil, err
+		}
+		if len(strings.TrimSpace(string(b))) == 0 {
+			return r, nil
 		}
 
 		err = GetServerMessageRequest(b, r, protojson.Unmarshal)

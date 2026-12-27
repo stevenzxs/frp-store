@@ -1,6 +1,7 @@
 import { readdir, mkdir, rm } from "node:fs/promises"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { platform } from "node:os"
 
 const root = new URL("../", import.meta.url)
 const idl = fileURLToPath(new URL("../../idl/", import.meta.url))
@@ -18,7 +19,7 @@ for (const name of await readdir(output))
 const result = spawnSync(
   "protoc",
   [
-    `--plugin=protoc-gen-ts=${fileURLToPath(new URL("node_modules/.bin/protoc-gen-ts", root))}`,
+    `--plugin=protoc-gen-ts=${fileURLToPath(new URL(platform() === "win32" ? "node_modules/.bin/protoc-gen-ts.CMD" : "node_modules/.bin/protoc-gen-ts", root))}`,
     `--proto_path=${idl}`,
     `--ts_out=${output}`,
     "--ts_opt=long_type_bigint,generate_dependencies,ts_nocheck",

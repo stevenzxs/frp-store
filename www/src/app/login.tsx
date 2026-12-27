@@ -6,8 +6,8 @@ export function LoginPage() {
   const { t } = useTranslation()
   return (
     <AuthLayout
-      title={t("auth.login.title")}
-      description={t("auth.login.description")}
+      title={t("admin.auth.loginTitle")}
+      description={t("admin.auth.loginDescription")}
     >
       <LoginComponent />
     </AuthLayout>

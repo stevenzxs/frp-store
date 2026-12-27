@@ -9,6 +9,7 @@ import (
 )
 
 type Query interface {
+	AdminQuery
 	AgentQuery
 	FRPClientQuery
 	FRPServerQuery
@@ -28,6 +29,7 @@ type Query interface {
 }
 
 type Mutation interface {
+	AdminMutation
 	AgentMutation
 	FRPClientMutation
 	FRPServerMutation
@@ -61,6 +63,7 @@ type mutationImpl struct {
 
 // compositeQuery / compositeMutation 组合各子领域实现，对外暴露统一入口。
 type compositeQuery struct {
+	AdminQuery
 	AgentQuery
 	FRPClientQuery
 	FRPServerQuery
@@ -80,6 +83,7 @@ type compositeQuery struct {
 }
 
 type compositeMutation struct {
+	AdminMutation
 	AgentMutation
 	FRPClientMutation
 	FRPServerMutation
@@ -100,6 +104,7 @@ type compositeMutation struct {
 func NewQuery(ctx *app.Context) Query {
 	base := &queryImpl{ctx: ctx}
 	query := &compositeQuery{
+		AdminQuery:         newAdminQuery(base),
 		FRPClientQuery:     newFRPClientQuery(base),
 		FRPServerQuery:     newFRPServerQuery(base),
 		AgentQuery:         newAgentQuery(base),
@@ -123,6 +128,7 @@ func NewQuery(ctx *app.Context) Query {
 func NewMutation(ctx *app.Context) Mutation {
 	base := &mutationImpl{ctx: ctx}
 	return &compositeMutation{
+		AdminMutation:         newAdminMutation(base),
 		FRPClientMutation:     newFRPClientMutation(base),
 		FRPServerMutation:     newFRPServerMutation(base),
 		AgentMutation:         newAgentMutation(base),

@@ -33,6 +33,35 @@ func Wrapper[T common.ReqType, U common.RespType](appInstance Application, handl
 	}
 }
 
+func WrapperAdmin[T common.ReqType, U common.RespType](appInstance Application, handler func(*Context, *T) (*U, error)) func(c *gin.Context) {
+	return func(c *gin.Context) {
+		req, err := common.GetProtoRequest[T](c)
+		if err != nil {
+			failAdminRequest(c, pb.RespCode_RESP_CODE_INVALID, err)
+			return
+		}
+		resp, err := handler(NewContext(c, appInstance), req)
+		if err != nil {
+			failAdminRequest(c, respCodeOf(err), err)
+			return
+		}
+		if msg, ok := any(resp).(proto.Message); ok {
+			common.OKProtoMessage(c, msg)
+			return
+		}
+		common.OKResp(c, resp)
+	}
+}
+
+func failAdminRequest(c *gin.Context, code pb.RespCode, err error) {
+	logger.Logger(c).WithError(err).WithFields(logrus.Fields{
+		"trace_id": c.GetString(defs.TraceIDKey),
+		"path":     c.Request.URL.Path,
+		"code":     code.String(),
+	}).Warn("admin request failed")
+	common.ErrStatusResp(c, err.Error(), code)
+}
+
 // failRequest 回传错误，并按 Trace ID 记一行日志，用户报来的 Trace ID 能在日志里找到原因。
 func failRequest(c *gin.Context, code pb.RespCode, err error) {
 	logger.Logger(c).WithError(err).WithFields(logrus.Fields{

@@ -287,7 +287,13 @@ export enum RespCode {
      *
      * @generated from protobuf enum value: RESP_CODE_CONFLICT = 8;
      */
-    CONFLICT = 8
+    CONFLICT = 8,
+    /**
+     * 权限不足
+     *
+     * @generated from protobuf enum value: RESP_CODE_FORBIDDEN = 9;
+     */
+    FORBIDDEN = 9
 }
 /**
  * @generated from protobuf enum common.GeoSource

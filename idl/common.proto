@@ -13,6 +13,7 @@ enum RespCode {
   RESP_CODE_UNAUTHORIZED = 6;
   RESP_CODE_HAS_DEPENDENTS = 7; // 有依赖资源，后端拒绝删除
   RESP_CODE_CONFLICT = 8;       // 版本冲突，或与现有资源唯一冲突
+  RESP_CODE_FORBIDDEN = 9;      // 权限不足
 }
 
 message Status {

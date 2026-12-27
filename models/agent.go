@@ -18,8 +18,13 @@ type Agent struct {
 	Ephemeral    bool                 `gorm:"not null;default:false"`
 	LastSeenAt   time.Time
 	LastRemoteIP string `gorm:"type:varchar(64);not null;default:''"`
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// 管理后台维护的节点展示元数据。
+	NodeCode    string `gorm:"column:node_code;type:varchar(64);not null;default:''"`
+	Region      string `gorm:"type:varchar(64);not null;default:''"`
+	Remark      string `gorm:"type:varchar(255);not null;default:''"`
+	Maintenance bool   `gorm:"not null;default:false"`
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 func (*Agent) TableName() string { return "agents" }

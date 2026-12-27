@@ -14,6 +14,11 @@ const (
 	agentReleaseTagSettingKey = "agent_release_tag"
 	geoIPDBURLSettingKey      = "geoip_db_url"
 	smtpConfigSettingKey      = "smtp_config"
+	generalSettingsKey        = "general_settings"
+	securitySettingsKey       = "security_settings"
+	jwtSigningKeySettingKey   = "jwt_signing_key"
+	jwtKeyVersionSettingKey   = "jwt_key_version"
+	permissionVersionKey      = "permission_version"
 )
 
 // SystemSettingQuery 读取系统设置。
@@ -37,7 +42,7 @@ func (q *systemSettingQuery) GetRuntimeConfig(ctx context.Context) (models.Runti
 	var rows []models.SystemSetting
 	if err := q.db().WithContext(ctx).Where(clause.IN{
 		Column: clause.Column{Name: "key"},
-		Values: []any{clientIPHeadersSettingKey, agentReleaseTagSettingKey, geoIPDBURLSettingKey, smtpConfigSettingKey},
+		Values: []any{clientIPHeadersSettingKey, agentReleaseTagSettingKey, geoIPDBURLSettingKey, smtpConfigSettingKey, generalSettingsKey, securitySettingsKey, jwtSigningKeySettingKey, jwtKeyVersionSettingKey, permissionVersionKey},
 	}).Find(&rows).Error; err != nil {
 		return models.RuntimeConfig{}, err
 	}
@@ -61,6 +66,22 @@ func (q *systemSettingQuery) GetRuntimeConfig(ctx context.Context) (models.Runti
 			if err = json.Unmarshal([]byte(row.Value), &smtp); err == nil {
 				cfg.Smtp = &smtp
 			}
+		case generalSettingsKey:
+			var general models.GeneralSettings
+			if err = json.Unmarshal([]byte(row.Value), &general); err == nil {
+				cfg.General = &general
+			}
+		case securitySettingsKey:
+			var security models.SecuritySettings
+			if err = json.Unmarshal([]byte(row.Value), &security); err == nil {
+				cfg.Security = &security
+			}
+		case jwtSigningKeySettingKey:
+			err = json.Unmarshal([]byte(row.Value), &cfg.JWTSigningKey)
+		case jwtKeyVersionSettingKey:
+			err = json.Unmarshal([]byte(row.Value), &cfg.JWTKeyVersion)
+		case permissionVersionKey:
+			err = json.Unmarshal([]byte(row.Value), &cfg.PermissionVersion)
 		}
 		if err != nil {
 			q.ctx.Logger().WithError(err).WithField("key", row.Key).Warn("cannot decode system setting")
@@ -92,14 +113,65 @@ func (m *systemSettingMutation) SaveRuntimeConfig(ctx context.Context, cfg model
 			{Key: agentReleaseTagSettingKey, Value: string(tag)},
 			{Key: geoIPDBURLSettingKey, Value: string(geoIPDBURL)},
 		}
+		var clearKeys []string
+		if cfg.General != nil {
+			encoded, err := json.Marshal(cfg.General)
+			if err != nil {
+				return err
+			}
+			rows = append(rows, models.SystemSetting{Key: generalSettingsKey, Value: string(encoded)})
+		} else {
+			clearKeys = append(clearKeys, generalSettingsKey)
+		}
+		if cfg.Security != nil {
+			encoded, err := json.Marshal(cfg.Security)
+			if err != nil {
+				return err
+			}
+			rows = append(rows, models.SystemSetting{Key: securitySettingsKey, Value: string(encoded)})
+		} else {
+			clearKeys = append(clearKeys, securitySettingsKey)
+		}
+		if cfg.JWTSigningKey != "" {
+			encoded, err := json.Marshal(cfg.JWTSigningKey)
+			if err != nil {
+				return err
+			}
+			rows = append(rows, models.SystemSetting{Key: jwtSigningKeySettingKey, Value: string(encoded)})
+		} else {
+			clearKeys = append(clearKeys, jwtSigningKeySettingKey)
+		}
+		if cfg.JWTKeyVersion > 0 {
+			encoded, err := json.Marshal(cfg.JWTKeyVersion)
+			if err != nil {
+				return err
+			}
+			rows = append(rows, models.SystemSetting{Key: jwtKeyVersionSettingKey, Value: string(encoded)})
+		} else {
+			clearKeys = append(clearKeys, jwtKeyVersionSettingKey)
+		}
+		if cfg.PermissionVersion > 0 {
+			encoded, err := json.Marshal(cfg.PermissionVersion)
+			if err != nil {
+				return err
+			}
+			rows = append(rows, models.SystemSetting{Key: permissionVersionKey, Value: string(encoded)})
+		} else {
+			clearKeys = append(clearKeys, permissionVersionKey)
+		}
 		if cfg.Smtp != nil && cfg.Smtp.Host != "" {
 			encoded, err := json.Marshal(cfg.Smtp)
 			if err != nil {
 				return err
 			}
 			rows = append(rows, models.SystemSetting{Key: smtpConfigSettingKey, Value: string(encoded)})
-		} else if err := tx.Where("key = ?", smtpConfigSettingKey).Delete(&models.SystemSetting{}).Error; err != nil {
-			return err
+		} else {
+			clearKeys = append(clearKeys, smtpConfigSettingKey)
+		}
+		if len(clearKeys) > 0 {
+			if err := tx.Where("key IN ?", clearKeys).Delete(&models.SystemSetting{}).Error; err != nil {
+				return err
+			}
 		}
 		return tx.Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "key"}},

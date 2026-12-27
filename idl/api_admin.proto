@@ -1,0 +1,719 @@
+syntax = "proto3";
+package api_admin;
+
+import "common.proto";
+option go_package="../pb";
+
+message MenuPermissionItem {
+  string code = 1;
+  string name = 2;
+  string type = 3;
+  string parent_code = 4;
+  string path = 5;
+  string icon = 6;
+  int32 sort = 7;
+}
+
+message MenuPermissionGroup {
+  string group = 1;
+  string group_icon = 2;
+  int32 group_order = 3;
+  repeated MenuPermissionItem items = 4;
+}
+
+message ButtonPermissionItem {
+  string code = 1;
+  string name = 2;
+  int32 sort = 3;
+  bool default_selected = 4;
+}
+
+message ButtonPermissionModule {
+  string key = 1;
+  string name = 2;
+  string icon = 3;
+  int32 sort = 4;
+  repeated ButtonPermissionItem items = 5;
+}
+
+message GetAdminPermissionCatalogRequest {}
+
+message GetAdminPermissionCatalogResponse {
+  optional common.Status status = 1;
+  repeated MenuPermissionGroup menu_groups = 2;
+  repeated ButtonPermissionModule button_modules = 3;
+  int64 menu_total = 4;
+  int64 button_total = 5;
+}
+
+message GetAdminOverviewRequest {
+  int32 range_days = 1;
+}
+
+message TrafficTrendBucket {
+  string day = 1;
+  int64 traffic_in = 2;
+  int64 traffic_out = 3;
+}
+
+message NodeHealthItem {
+  string node_id = 1;
+  string name = 2;
+  string region = 3;
+  string status = 4;
+  int32 load_percent = 5;
+  int64 last_seen_at = 6;
+}
+
+message GetAdminOverviewResponse {
+  optional common.Status status = 1;
+  int64 captured_at_ms = 2;
+  int64 nodes_total = 3;
+  int64 nodes_online = 4;
+  int64 nodes_maintenance = 5;
+  int64 nodes_offline = 6;
+  int64 tunnels_running = 7;
+  int64 tunnels_pending = 8;
+  int64 tunnels_error = 9;
+  int64 users_total = 10;
+  int64 users_new_this_month = 11;
+  int64 users_admin = 12;
+  int64 today_traffic_in_bytes = 13;
+  int64 today_traffic_out_bytes = 14;
+  int64 today_traffic_total_bytes = 15;
+  repeated TrafficTrendBucket traffic_series = 16;
+  repeated AdminTunnelItem recent_tunnels = 17;
+  repeated NodeHealthItem node_health = 18;
+}
+
+message AdminNodeItem {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+  string region = 4;
+  string status = 5;
+  int32 load_percent = 6;
+  int64 tunnel_count = 7;
+  string version = 8;
+  int64 updated_at = 9;
+  int64 last_seen_at = 10;
+  string remark = 11;
+}
+
+message ListAdminNodesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  string status = 4;
+  string region = 5;
+  string sort = 6;
+}
+
+message ListAdminNodesResponse {
+  optional common.Status status = 1;
+  repeated AdminNodeItem nodes = 2;
+  int64 total = 3;
+}
+
+message CreateAdminNodeRequest {
+  string name = 1;
+  string code = 2;
+  string region = 3;
+  string status = 4;
+  string remark = 5;
+}
+
+message CreateAdminNodeResponse {
+  optional common.Status status = 1;
+  AdminNodeItem node = 2;
+}
+
+message UpdateAdminNodeRequest {
+  string id = 1;
+  string name = 2;
+  string region = 3;
+  string status = 4;
+  string remark = 5;
+  int64 expected_version = 6;
+}
+
+message UpdateAdminNodeResponse {
+  optional common.Status status = 1;
+  AdminNodeItem node = 2;
+}
+
+message CheckAdminNodeRequest {
+  string id = 1;
+}
+
+message CheckAdminNodeResponse {
+  optional common.Status status = 1;
+  AdminNodeItem node = 2;
+}
+
+message DeleteAdminNodeRequest {
+  string id = 1;
+}
+
+message DeleteAdminNodeResponse {
+  optional common.Status status = 1;
+}
+
+message AdminTunnelItem {
+  string id = 1;
+  string name = 2;
+  string protocol = 3;
+  string status = 4;
+  int64 user_id = 5;
+  string user_name = 6;
+  string node_id = 7;
+  string node_name = 8;
+  string public_entry = 9;
+  string local_address = 10;
+  int32 local_port = 11;
+  int32 remote_port = 12;
+  string public_url = 13;
+  int64 version = 14;
+  int64 created_at = 15;
+  int64 updated_at = 16;
+}
+
+message ListAdminTunnelsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  string protocol = 4;
+  string status = 5;
+  string sort = 6;
+}
+
+message ListAdminTunnelsResponse {
+  optional common.Status status = 1;
+  repeated AdminTunnelItem tunnels = 2;
+  int64 total = 3;
+}
+
+message CreateAdminTunnelRequest {
+  string name = 1;
+  string protocol = 2;
+  int64 user_id = 3;
+  string node_id = 4;
+  string local_address = 5;
+  int32 local_port = 6;
+  int32 remote_port = 7;
+  string domain_id = 8;
+  string idempotency_key = 9;
+}
+
+message CreateAdminTunnelResponse {
+  optional common.Status status = 1;
+  AdminTunnelItem tunnel = 2;
+}
+
+message UpdateAdminTunnelRequest {
+  string id = 1;
+  int64 expected_version = 2;
+  string local_address = 3;
+  int32 local_port = 4;
+}
+
+message UpdateAdminTunnelResponse {
+  optional common.Status status = 1;
+  AdminTunnelItem tunnel = 2;
+}
+
+message ToggleAdminTunnelRequest {
+  string id = 1;
+  int64 expected_version = 2;
+  bool stopped = 3;
+}
+
+message ToggleAdminTunnelResponse {
+  optional common.Status status = 1;
+  AdminTunnelItem tunnel = 2;
+}
+
+message DeleteAdminTunnelRequest {
+  string id = 1;
+  int64 expected_version = 2;
+}
+
+message DeleteAdminTunnelResponse {
+  optional common.Status status = 1;
+}
+
+message AdminDomainItem {
+  string id = 1;
+  string hostname = 2;
+  int64 user_id = 3;
+  string user_name = 4;
+  string verify_status = 5;
+  string dns_status = 6;
+  string bound_tunnel_id = 7;
+  string bound_tunnel_name = 8;
+  int64 created_at = 9;
+  int64 bound_at = 10;
+  int64 last_checked_at = 11;
+  string last_error_reason = 12;
+  string txt_token = 13;
+}
+
+message ListAdminDomainsRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  string verify_status = 4;
+  string dns_status = 5;
+  string sort = 6;
+}
+
+message ListAdminDomainsResponse {
+  optional common.Status status = 1;
+  repeated AdminDomainItem domains = 2;
+  int64 total = 3;
+}
+
+message CreateAdminDomainRequest {
+  string hostname = 1;
+  int64 user_id = 2;
+}
+
+message CreateAdminDomainResponse {
+  optional common.Status status = 1;
+  AdminDomainItem domain = 2;
+}
+
+message VerifyAdminDomainRequest {
+  string id = 1;
+}
+
+message VerifyAdminDomainResponse {
+  optional common.Status status = 1;
+  AdminDomainItem domain = 2;
+}
+
+message CheckAdminDomainDNSRequest {
+  string id = 1;
+}
+
+message CheckAdminDomainDNSResponse {
+  optional common.Status status = 1;
+  AdminDomainItem domain = 2;
+}
+
+message DeleteAdminDomainRequest {
+  string id = 1;
+}
+
+message DeleteAdminDomainResponse {
+  optional common.Status status = 1;
+}
+
+message AdminUserItem {
+  int64 id = 1;
+  string username = 2;
+  string email = 3;
+  string role = 4;
+  string role_name = 5;
+  string status = 6;
+  int64 created_at = 7;
+  int64 last_login_at = 8;
+}
+
+message ListAdminUsersRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  string role = 4;
+  string status = 5;
+  string sort = 6;
+}
+
+message ListAdminUsersResponse {
+  optional common.Status status = 1;
+  repeated AdminUserItem users = 2;
+  int64 total = 3;
+}
+
+message CreateAdminUserRequest {
+  string username = 1;
+  string email = 2;
+  string role = 3;
+  string status = 4;
+  string password = 5;
+}
+
+message CreateAdminUserResponse {
+  optional common.Status status = 1;
+  AdminUserItem user = 2;
+  string temporary_password = 3;
+}
+
+message UpdateAdminUserRequest {
+  int64 id = 1;
+  string username = 2;
+  string email = 3;
+  string role = 4;
+  string status = 5;
+}
+
+message UpdateAdminUserResponse {
+  optional common.Status status = 1;
+  AdminUserItem user = 2;
+}
+
+message ToggleAdminUserStatusRequest {
+  int64 id = 1;
+  string status = 2;
+}
+
+message ToggleAdminUserStatusResponse {
+  optional common.Status status = 1;
+  AdminUserItem user = 2;
+}
+
+message DeleteAdminUserRequest {
+  int64 id = 1;
+}
+
+message DeleteAdminUserResponse {
+  optional common.Status status = 1;
+}
+
+message ResetAdminUserPasswordRequest {
+  int64 id = 1;
+  string password_mode = 2;
+  string password = 3;
+}
+
+message ResetAdminUserPasswordResponse {
+  optional common.Status status = 1;
+  string temporary_password = 2;
+}
+
+message AdminRoleItem {
+  int64 id = 1;
+  string name = 2;
+  string key = 3;
+  string description = 4;
+  int64 member_count = 5;
+  string status = 6;
+  int64 created_at = 7;
+  int64 menu_permission_count = 8;
+  int64 button_permission_count = 9;
+}
+
+message ListAdminRolesRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string keyword = 3;
+  string status = 4;
+  string sort = 5;
+}
+
+message ListAdminRolesResponse {
+  optional common.Status status = 1;
+  repeated AdminRoleItem roles = 2;
+  int64 total = 3;
+}
+
+message CreateAdminRoleRequest {
+  string name = 1;
+  string key = 2;
+  string description = 3;
+  string status = 4;
+}
+
+message CreateAdminRoleResponse {
+  optional common.Status status = 1;
+  AdminRoleItem role = 2;
+}
+
+message UpdateAdminRoleRequest {
+  int64 id = 1;
+  string name = 2;
+  string description = 3;
+  string status = 4;
+}
+
+message UpdateAdminRoleResponse {
+  optional common.Status status = 1;
+  AdminRoleItem role = 2;
+}
+
+message DeleteAdminRoleRequest {
+  int64 id = 1;
+}
+
+message DeleteAdminRoleResponse {
+  optional common.Status status = 1;
+}
+
+message GetRoleMenuPermissionsRequest {
+  int64 role_id = 1;
+}
+
+message RolePermissionsResponse {
+  optional common.Status status = 1;
+  AdminRoleItem role = 2;
+  repeated string codes = 3;
+  int64 menu_selected_count = 4;
+  int64 member_count = 5;
+  int64 button_selected_count = 6;
+}
+
+message SaveRoleMenuPermissionsRequest {
+  int64 role_id = 1;
+  repeated string codes = 2;
+}
+
+message GetRoleButtonPermissionsRequest {
+  int64 role_id = 1;
+}
+
+message SaveRoleButtonPermissionsRequest {
+  int64 role_id = 1;
+  repeated string codes = 2;
+}
+
+message ResetRoleButtonPermissionsRequest {
+  int64 role_id = 1;
+}
+
+message AdminMenuItem {
+  int64 id = 1;
+  string name = 2;
+  string code = 3;
+  string type = 4;
+  string parent_code = 5;
+  string path = 6;
+  string icon = 7;
+  int32 sort = 8;
+  string status = 9;
+  int64 created_at = 10;
+}
+
+message ListAdminMenusRequest {
+  string keyword = 1;
+  string type = 2;
+  string status = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+message ListAdminMenusResponse {
+  optional common.Status status = 1;
+  repeated AdminMenuItem menus = 2;
+  int64 total = 3;
+}
+
+message CreateAdminMenuRequest {
+  string name = 1;
+  string code = 2;
+  string type = 3;
+  string parent_code = 4;
+  string path = 5;
+  string icon = 6;
+  int32 sort = 7;
+  string status = 8;
+}
+
+message CreateAdminMenuResponse {
+  optional common.Status status = 1;
+  AdminMenuItem menu = 2;
+}
+
+message UpdateAdminMenuRequest {
+  int64 id = 1;
+  string name = 2;
+  string code = 3;
+  string type = 4;
+  string parent_code = 5;
+  string path = 6;
+  string icon = 7;
+  int32 sort = 8;
+  string status = 9;
+}
+
+message UpdateAdminMenuResponse {
+  optional common.Status status = 1;
+  AdminMenuItem menu = 2;
+}
+
+message DeleteAdminMenuRequest {
+  int64 id = 1;
+}
+
+message DeleteAdminMenuResponse {
+  optional common.Status status = 1;
+}
+
+message AdminGeneralSettings {
+  string default_theme = 1;
+  bool show_footer = 2;
+  bool watermark = 3;
+}
+
+message AdminEmailSettings {
+  string smtp_host = 1;
+  int32 smtp_port = 2;
+  string from_email = 3;
+  string auth_code = 4;
+  bool auth_code_configured = 5;
+  string encryption = 6;
+  bool register_email_code_enabled = 7;
+}
+
+message AdminSecuritySettings {
+  bool two_factor_enabled = 1;
+  int64 last_key_rotated_at = 2;
+  int32 key_rotation_days = 3;
+  int32 login_failure_limit = 4;
+  int32 login_lock_minutes = 5;
+}
+
+message GetAdminSettingsRequest {}
+
+message AdminSettingsResponse {
+  optional common.Status status = 1;
+  AdminGeneralSettings general = 2;
+  AdminEmailSettings email = 3;
+  AdminSecuritySettings security = 4;
+}
+
+message UpdateAdminSettingsRequest {
+  AdminGeneralSettings general = 1;
+  AdminEmailSettings email = 2;
+  AdminSecuritySettings security = 3;
+}
+
+message TestAdminEmailRequest {
+  string to = 1;
+}
+
+message TestAdminEmailResponse {
+  optional common.Status status = 1;
+  string message = 2;
+}
+
+message RotateAdminKeyRequest {}
+
+message RotateAdminKeyResponse {
+  optional common.Status status = 1;
+  string new_key = 2;
+  int64 rotated_at = 3;
+}
+
+message AdminOptionUser {
+  int64 id = 1;
+  string username = 2;
+  string email = 3;
+}
+
+message AdminOptionNode {
+  string id = 1;
+  string name = 2;
+  string code = 3;
+}
+
+message AdminOptionDomain {
+  string id = 1;
+  string hostname = 2;
+}
+
+message AdminOptionRole {
+  int64 id = 1;
+  string key = 2;
+  string name = 3;
+}
+
+message GetAdminOptionsRequest {}
+
+message GetAdminOptionsResponse {
+  optional common.Status status = 1;
+  repeated AdminOptionUser users = 2;
+  repeated AdminOptionNode nodes = 3;
+  repeated AdminOptionDomain domains = 4;
+  repeated AdminOptionRole roles = 5;
+}
+
+message ExportAdminDataResponse {
+  optional common.Status status = 1;
+  string filename = 2;
+  string content = 3;
+}
+
+message AdminDownloadRow {
+  string component = 1;
+  string os = 2;
+  string arch = 3;
+  string file_name = 4;
+  string version = 5;
+  string download_url = 6;
+  string docker_image = 7;
+  string docker_command = 8;
+  string availability = 9;
+  string note = 10;
+}
+
+message GetAdminDownloadsRequest {
+  // 可选，覆盖当前 AgentReleaseTag 便于切换查看；字段号按前端契约固定为 2。
+  string release_tag = 2;
+}
+
+message GetAdminDownloadsResponse {
+  optional common.Status status = 1;
+  string git_version = 2;
+  string git_commit = 3;
+  string build_date = 4;
+  string release_tag = 5;
+  string default_release_tag = 6;
+  string repo = 7;
+  string docker_image = 8;
+  string github_proxy_url = 9;
+  string release_status = 10;
+  repeated AdminDownloadRow rows = 11;
+}
+
+message InstallAdminNodeRequest {
+  string name = 1;
+  string code = 2;
+  string region = 3;
+  string remark = 4;
+  string ssh_host = 5;
+  int32 ssh_port = 6;
+  string ssh_user = 7;
+  // 仅用于本次 SSH/sudo 安装，不落库、不写日志、不在响应中回显。
+  string ssh_password = 8;
+  string api_url = 9;
+  string release_tag = 10;
+  string binary_source = 11;
+}
+
+message InstallAdminNodeResponse {
+  optional common.Status status = 1;
+  string task_id = 2;
+  AdminNodeItem node = 3;
+  string state = 4;
+  string message = 5;
+}
+
+message GetAdminNodeInstallStatusRequest {
+  string task_id = 1;
+}
+
+message AdminNodeInstallStep {
+  string key = 1;
+  string label = 2;
+  string status = 3;
+  string detail = 4;
+}
+
+message GetAdminNodeInstallStatusResponse {
+  optional common.Status status = 1;
+  string task_id = 2;
+  string state = 3;
+  string message = 4;
+  AdminNodeItem node = 5;
+  repeated AdminNodeInstallStep steps = 6;
+}

@@ -44,7 +44,7 @@ test("language changes update real translations and document language even witho
     assert.equal(saved, value)
     for (const key of [
       "common.actions.refresh",
-      "auth.login.title",
+      "auth.login.account",
       "agent.title",
     ] as const) {
       assert.ok(i18n.exists(key))

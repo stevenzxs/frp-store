@@ -1,0 +1,428 @@
+package admin
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/VaalaCat/frp-panel/models"
+	"github.com/VaalaCat/frp-panel/pb"
+	"github.com/VaalaCat/frp-panel/services/app"
+	"github.com/VaalaCat/frp-panel/services/dao"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+const nodeOfflineAfter = 90 * time.Second
+
+func nodeRuntimeStatus(ctx *app.Context, agent *models.Agent) string {
+	if agent == nil {
+		return "offline"
+	}
+	if agent.Maintenance {
+		return "maintenance"
+	}
+	if connections := ctx.GetApp().GetControlConnections(); connections != nil {
+		if conn := connections.AgentConnection(agent.AgentID); conn != nil && conn.GetOnline() {
+			return "online"
+		}
+	}
+	if !agent.LastSeenAt.IsZero() && time.Since(agent.LastSeenAt) <= nodeOfflineAfter {
+		return "online"
+	}
+	return "offline"
+}
+
+func nodeLoadPercent(ctx *app.Context, agentID string) int32 {
+	metrics := ctx.GetApp().GetAgentMetricsCache()
+	if metrics == nil {
+		return -1
+	}
+	sample := metrics.Latest(agentID)
+	if sample == nil || sample.GetMetrics() == nil || sample.GetMetrics().CpuPercent == nil {
+		return -1
+	}
+	value := math.Round(sample.GetMetrics().GetCpuPercent())
+	if value < 0 {
+		value = 0
+	}
+	if value > 100 {
+		value = 100
+	}
+	return int32(value)
+}
+
+func nodeProgramVersion(ctx *app.Context, agentID string) string {
+	if connections := ctx.GetApp().GetControlConnections(); connections != nil {
+		if conn := connections.AgentConnection(agentID); conn != nil {
+			return conn.GetProgramVersion()
+		}
+	}
+	return ""
+}
+
+func nodeLastSeenMs(ctx *app.Context, agent *models.Agent) int64 {
+	if agent == nil {
+		return 0
+	}
+	if !agent.LastSeenAt.IsZero() {
+		return agent.LastSeenAt.UnixMilli()
+	}
+	if connections := ctx.GetApp().GetControlConnections(); connections != nil {
+		if conn := connections.AgentConnection(agent.AgentID); conn != nil && conn.GetLastSeenAtMs() > 0 {
+			return conn.GetLastSeenAtMs()
+		}
+	}
+	return 0
+}
+
+func nodeTunnelCounts(db *gorm.DB, agentIDs []string) map[string]int64 {
+	counts := map[string]int64{}
+	if len(agentIDs) == 0 {
+		return counts
+	}
+	var rows []struct {
+		ID    string
+		Count int64
+	}
+	if err := db.Model(&models.FRPClientProxy{}).
+		Select("frp_clients.agent_id AS id, COUNT(*) AS count").
+		Joins("JOIN frp_clients ON frp_clients.frp_client_id = frp_client_proxies.frp_client_id").
+		Where("frp_clients.agent_id IN ?", agentIDs).
+		Group("frp_clients.agent_id").Scan(&rows).Error; err == nil {
+		for _, row := range rows {
+			counts[row.ID] = row.Count
+		}
+	}
+	return counts
+}
+
+func adminNodeItemFromAgent(ctx *app.Context, agent *models.Agent, tunnelCount int64) *pb.AdminNodeItem {
+	if agent == nil {
+		return &pb.AdminNodeItem{}
+	}
+	lastSeen := nodeLastSeenMs(ctx, agent)
+	updated := ms(agent.UpdatedAt)
+	if updated == 0 {
+		updated = ms(agent.CreatedAt)
+	}
+	return &pb.AdminNodeItem{
+		Id:          agent.AgentID,
+		Name:        agent.Name,
+		Code:        nodeCodeOf(agent),
+		Region:      agent.Region,
+		Status:      nodeRuntimeStatus(ctx, agent),
+		LoadPercent: nodeLoadPercent(ctx, agent.AgentID),
+		TunnelCount: tunnelCount,
+		Version:     nodeProgramVersion(ctx, agent.AgentID),
+		UpdatedAt:   updated,
+		LastSeenAt:  lastSeen,
+		Remark:      agent.Remark,
+	}
+}
+
+func collectAdminNodes(ctx *app.Context, keyword, region string) ([]*pb.AdminNodeItem, error) {
+	db := dbOf(ctx)
+	query := db.Model(&models.Agent{})
+	if kw := strings.TrimSpace(keyword); kw != "" {
+		like := "%" + kw + "%"
+		query = query.Where("name LIKE ? OR agent_id LIKE ? OR node_code LIKE ?", like, like, like)
+	}
+	if reg := strings.TrimSpace(region); reg != "" && reg != "all" {
+		query = query.Where("region = ?", reg)
+	}
+	var agents []models.Agent
+	if err := query.Order("name ASC, agent_id ASC").Find(&agents).Error; err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(agents))
+	for i := range agents {
+		ids = append(ids, agents[i].AgentID)
+	}
+	counts := nodeTunnelCounts(db, ids)
+	items := make([]*pb.AdminNodeItem, 0, len(agents))
+	for i := range agents {
+		items = append(items, adminNodeItemFromAgent(ctx, &agents[i], counts[agents[i].AgentID]))
+	}
+	return items, nil
+}
+
+func filterNodeItems(items []*pb.AdminNodeItem, status string) []*pb.AdminNodeItem {
+	status = strings.TrimSpace(status)
+	if status == "" || status == "all" {
+		return items
+	}
+	out := make([]*pb.AdminNodeItem, 0, len(items))
+	for _, item := range items {
+		if item.Status == status {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+// ListAdminNodes 返回节点列表，状态支持 online/maintenance/offline 过滤。
+func ListAdminNodes(ctx *app.Context, req *pb.ListAdminNodesRequest) (*pb.ListAdminNodesResponse, error) {
+	status := strings.TrimSpace(req.GetStatus())
+	if status != "" && status != "all" && status != "online" && status != "maintenance" && status != "offline" {
+		return nil, invalidErr("invalid node status filter")
+	}
+	items, err := collectAdminNodes(ctx, req.GetKeyword(), req.GetRegion())
+	if err != nil {
+		return nil, err
+	}
+	items = filterNodeItems(items, status)
+	total := int64(len(items))
+	page, size := normalizePage(req.GetPage(), req.GetPageSize())
+	start := (page - 1) * size
+	if start > len(items) {
+		start = len(items)
+	}
+	end := start + size
+	if end > len(items) {
+		end = len(items)
+	}
+	return &pb.ListAdminNodesResponse{Status: okStatus(), Nodes: items[start:end], Total: total}, nil
+}
+
+func nodeStatusToMaintenance(status string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "", "online", "offline":
+		return false, nil
+	case "maintenance":
+		return true, nil
+	default:
+		return false, invalidErr("invalid node status")
+	}
+}
+
+// CreateAdminNode 创建 Agent 节点并保存管理后台元数据。
+func CreateAdminNode(ctx *app.Context, req *pb.CreateAdminNodeRequest) (*pb.CreateAdminNodeResponse, error) {
+	user := currentUser(ctx)
+	if user == nil || !user.Valid() {
+		return nil, forbiddenErr("invalid admin user")
+	}
+	maintenance, err := nodeStatusToMaintenance(req.GetStatus())
+	if err != nil {
+		return nil, err
+	}
+	agent, err := newAdminAgentIdentity(req.GetName(), req.GetCode(), req.GetRegion(), req.GetRemark())
+	if err != nil {
+		return nil, err
+	}
+	agent.Maintenance = maintenance
+	if err := dao.NewMutation(ctx).CreateAgent(user, agent); err != nil {
+		return nil, err
+	}
+	item := adminNodeItemFromAgent(ctx, agent, 0)
+	return &pb.CreateAdminNodeResponse{Status: okStatus(), Node: item}, nil
+}
+
+// newAdminAgentIdentity 生成新的 Agent 身份与节点展示元数据（UUID AgentID + 64 位 hex Secret）。
+func newAdminAgentIdentity(name, code, region, remark string) (*models.Agent, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || utf8.RuneCountInString(name) > 255 {
+		return nil, invalidErr("invalid node name")
+	}
+	code = strings.TrimSpace(code)
+	if len(code) > 64 {
+		return nil, invalidErr("node code is too long")
+	}
+	secret, err := randomHex(32)
+	if err != nil {
+		return nil, err
+	}
+	agentID := uuid.NewString()
+	if code == "" {
+		code = "node-" + agentID[:8]
+	}
+	return &models.Agent{
+		AgentID:  agentID,
+		Name:     name,
+		Secret:   secret,
+		NodeCode: code,
+		Region:   strings.TrimSpace(region),
+		Remark:   strings.TrimSpace(remark),
+	}, nil
+}
+
+func loadAgentByID(db *gorm.DB, id string) (*models.Agent, error) {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return nil, invalidErr("node id is required")
+	}
+	var agent models.Agent
+	if err := db.Where("agent_id = ?", id).First(&agent).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, notFoundErr("node not found")
+		}
+		return nil, err
+	}
+	return &agent, nil
+}
+
+// UpdateAdminNode 修改节点名称、区域、状态与备注。
+func UpdateAdminNode(ctx *app.Context, req *pb.UpdateAdminNodeRequest) (*pb.UpdateAdminNodeResponse, error) {
+	db := dbOf(ctx)
+	agent, err := loadAgentByID(db, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if req.GetExpectedVersion() > 0 && req.GetExpectedVersion() != agent.Version {
+		return nil, versionConflictErr("node version conflict")
+	}
+	updates := map[string]any{
+		"region": strings.TrimSpace(req.GetRegion()),
+		"remark": strings.TrimSpace(req.GetRemark()),
+	}
+	if name := strings.TrimSpace(req.GetName()); name != "" {
+		if utf8.RuneCountInString(name) > 255 {
+			return nil, invalidErr("invalid node name")
+		}
+		updates["name"] = name
+	}
+	if status := strings.TrimSpace(req.GetStatus()); status != "" {
+		maintenance, err := nodeStatusToMaintenance(status)
+		if err != nil {
+			return nil, err
+		}
+		updates["maintenance"] = maintenance
+	}
+	if err := db.Model(&models.Agent{}).Where("agent_id = ?", agent.AgentID).Updates(updates).Error; err != nil {
+		return nil, err
+	}
+	updated, err := loadAgentByID(db, agent.AgentID)
+	if err != nil {
+		return nil, err
+	}
+	counts := nodeTunnelCounts(db, []string{updated.AgentID})
+	return &pb.UpdateAdminNodeResponse{
+		Status: okStatus(),
+		Node:   adminNodeItemFromAgent(ctx, updated, counts[updated.AgentID]),
+	}, nil
+}
+
+// CheckAdminNode 重新计算节点状态与负载。
+func CheckAdminNode(ctx *app.Context, req *pb.CheckAdminNodeRequest) (*pb.CheckAdminNodeResponse, error) {
+	db := dbOf(ctx)
+	agent, err := loadAgentByID(db, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	counts := nodeTunnelCounts(db, []string{agent.AgentID})
+	return &pb.CheckAdminNodeResponse{
+		Status: okStatus(),
+		Node:   adminNodeItemFromAgent(ctx, agent, counts[agent.AgentID]),
+	}, nil
+}
+
+// DeleteAdminNode 删除无资源绑定的节点。
+func DeleteAdminNode(ctx *app.Context, req *pb.DeleteAdminNodeRequest) (*pb.DeleteAdminNodeResponse, error) {
+	user := currentUser(ctx)
+	if user == nil || !user.Valid() {
+		return nil, forbiddenErr("invalid admin user")
+	}
+	db := dbOf(ctx)
+	agent, err := loadAgentByID(db, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		var current models.Agent
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("agent_id = ?", agent.AgentID).First(&current).Error; err != nil {
+			return err
+		}
+		if current.Version != agent.Version {
+			return versionConflictErr("node version conflict")
+		}
+		for _, binding := range []any{&models.FRPClient{}, &models.FRPServer{}, &models.WireGuard{}, &models.Endpoint{}} {
+			if !tx.Migrator().HasTable(binding) {
+				continue
+			}
+			var count int64
+			if err := tx.Unscoped().Model(binding).Where("agent_id = ?", agent.AgentID).Count(&count).Error; err != nil {
+				return err
+			}
+			if count != 0 {
+				return &app.RespError{Code: pb.RespCode_RESP_CODE_HAS_DEPENDENTS, Message: "agent still has resource bindings"}
+			}
+		}
+		if tx.Migrator().HasTable("worker_agents") {
+			var count int64
+			if err := tx.Table("worker_agents").Where("agent_agent_id = ?", agent.AgentID).Count(&count).Error; err != nil {
+				return err
+			}
+			if count != 0 {
+				return &app.RespError{Code: pb.RespCode_RESP_CODE_HAS_DEPENDENTS, Message: "agent still has resource bindings"}
+			}
+		}
+		deleted := tx.Where("agent_id = ? AND version = ?", agent.AgentID, agent.Version).Delete(&models.Agent{})
+		if deleted.Error != nil {
+			return deleted.Error
+		}
+		if deleted.RowsAffected == 0 {
+			return versionConflictErr("node version conflict")
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	if connections := ctx.GetApp().GetControlConnections(); connections != nil {
+		if connector := connections.Get(agent.AgentID); connector != nil {
+			connector.Terminate(nil)
+			connections.RemoveIfCurrent(connector.AgentID, connector)
+		}
+	}
+	if cache := ctx.GetApp().GetAgentMetricsCache(); cache != nil {
+		cache.Delete(agent.AgentID)
+	}
+	return &pb.DeleteAdminNodeResponse{Status: okStatus()}, nil
+}
+
+func nodeStatusLabel(status string) string {
+	switch status {
+	case "online":
+		return "在线"
+	case "maintenance":
+		return "维护中"
+	case "offline":
+		return "离线"
+	default:
+		return status
+	}
+}
+
+// ExportAdminNodes 按筛选条件导出节点 CSV。
+func ExportAdminNodes(ctx *app.Context, req *pb.ListAdminNodesRequest) (*pb.ExportAdminDataResponse, error) {
+	items, err := collectAdminNodes(ctx, req.GetKeyword(), req.GetRegion())
+	if err != nil {
+		return nil, err
+	}
+	items = filterNodeItems(items, req.GetStatus())
+	rows := [][]string{{"节点名称", "标识", "区域", "状态", "负载", "隧道数", "版本", "更新时间"}}
+	for _, item := range items {
+		load := ""
+		if item.LoadPercent >= 0 {
+			load = fmt.Sprintf("%d%%", item.LoadPercent)
+		}
+		rows = append(rows, []string{
+			item.Name,
+			item.Code,
+			item.Region,
+			nodeStatusLabel(item.Status),
+			load,
+			fmt.Sprintf("%d", item.TunnelCount),
+			item.Version,
+			formatTimeMs(item.UpdatedAt),
+		})
+	}
+	content, err := csvString(rows)
+	if err != nil {
+		return nil, fmt.Errorf("encode csv: %w", err)
+	}
+	return &pb.ExportAdminDataResponse{Status: okStatus(), Filename: filenameWithTime("nodes"), Content: content}, nil
+}

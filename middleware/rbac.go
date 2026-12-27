@@ -53,7 +53,11 @@ func RBAC(appInstance app.Application) func(*gin.Context) {
 		// 普通用户禁止访问网关、Worker 与组网运维接口，角色变更即时生效。
 		if userInfo != nil && !userInfo.IsAdmin() && IsRestrictedOpsPath(path) {
 			logger.Logger(c).Warnf("normal user %d blocked from ops path %s", userInfo.GetUserID(), path)
-			common.ErrResp(c, &pb.CommonResponse{Status: &pb.Status{Code: pb.RespCode_RESP_CODE_INVALID, Message: "permission denied"}}, "permission denied")
+			if strings.HasPrefix(path, "/api/v2/admin/") {
+				common.ErrStatusResp(c, "permission denied", pb.RespCode_RESP_CODE_FORBIDDEN)
+			} else {
+				common.ErrResp(c, &pb.CommonResponse{Status: &pb.Status{Code: pb.RespCode_RESP_CODE_INVALID, Message: "permission denied"}}, "permission denied")
+			}
 			c.Abort()
 			return
 		}
@@ -72,7 +76,11 @@ func RBAC(appInstance app.Application) func(*gin.Context) {
 		}
 
 		logger.Logger(c).Errorf("user has no permission, perms: %s, userInfo: [%s], ", utils.MarshalForJson(perms), utils.MarshalForJson(userInfo.GetSafeUserInfo()))
-		common.ErrResp(c, &pb.CommonResponse{Status: &pb.Status{Code: pb.RespCode_RESP_CODE_INVALID, Message: "user has no permission"}}, "user has no permission")
+		if strings.HasPrefix(path, "/api/v2/admin/") {
+			common.ErrStatusResp(c, "permission denied", pb.RespCode_RESP_CODE_FORBIDDEN)
+		} else {
+			common.ErrResp(c, &pb.CommonResponse{Status: &pb.Status{Code: pb.RespCode_RESP_CODE_INVALID, Message: "user has no permission"}}, "user has no permission")
+		}
 		c.Abort()
 		return
 	}

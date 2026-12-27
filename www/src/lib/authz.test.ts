@@ -11,5 +11,5 @@ test("role helpers separate admin from normal users", () => {
     defaultHomeForUser({ role: "normal" } as never),
     "/console/dashboard"
   )
-  assert.equal(defaultHomeForUser({ role: "admin" } as never), "/")
+  assert.equal(defaultHomeForUser({ role: "admin" } as never), "/admin/overview")
 })

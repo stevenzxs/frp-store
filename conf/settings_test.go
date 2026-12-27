@@ -186,3 +186,47 @@ func TestLoadExplicitEnvFile(t *testing.T) {
 	_, err = LoadConfig(path)
 	require.Error(t, err)
 }
+
+func TestReleaseAndNodeInstallConfig(t *testing.T) {
+	cfg, err := DecodeConfig(func(string) (string, bool) { return "", false })
+	require.NoError(t, err)
+	require.Equal(t, "stevenzxs/frp-store", cfg.App.ReleaseRepo)
+	require.Equal(t, "ghcr.io/stevenzxs/frp-store", cfg.App.DockerImage)
+	require.True(t, cfg.App.ReleaseProbe)
+	require.Empty(t, cfg.Master.PublicAPIURL)
+	require.Equal(t, "auto", cfg.Agent.InstallBinarySource)
+	require.Equal(t, 3, cfg.Node.InstallConcurrency)
+	require.Equal(t, 60, cfg.Node.InstallWaitOnlineSeconds)
+
+	values := map[string]string{
+		"APP_RELEASE_REPO":                 "owner/repo",
+		"APP_DOCKER_IMAGE":                 "ghcr.io/owner/image",
+		"APP_RELEASE_PROBE":                "false",
+		"MASTER_PUBLIC_API_URL":            "https://frp.example.com",
+		"AGENT_INSTALL_BINARY_SOURCE":      "github",
+		"NODE_INSTALL_CONCURRENCY":         "5",
+		"NODE_INSTALL_WAIT_ONLINE_SECONDS": "120",
+		"APP_GITHUB_PROXY_URL":             "https://ghproxy.example/",
+	}
+	cfg, err = DecodeConfig(func(key string) (string, bool) {
+		value, ok := values[key]
+		return value, ok
+	})
+	require.NoError(t, err)
+	require.Equal(t, "owner/repo", cfg.App.ReleaseRepo)
+	require.Equal(t, "ghcr.io/owner/image", cfg.App.DockerImage)
+	require.False(t, cfg.App.ReleaseProbe)
+	require.Equal(t, "https://frp.example.com", cfg.Master.PublicAPIURL)
+	require.Equal(t, "github", cfg.Agent.InstallBinarySource)
+	require.Equal(t, 5, cfg.Node.InstallConcurrency)
+	require.Equal(t, 120, cfg.Node.InstallWaitOnlineSeconds)
+	require.Equal(t, "https://ghproxy.example/", cfg.App.GithubProxyUrl)
+
+	_, err = DecodeConfig(func(key string) (string, bool) {
+		if key == "APP_RELEASE_PROBE" {
+			return "not-a-bool", true
+		}
+		return "", false
+	})
+	require.Error(t, err)
+}

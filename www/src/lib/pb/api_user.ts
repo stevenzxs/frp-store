@@ -36,6 +36,48 @@ export interface GetUserInfoResponse {
      * @generated from protobuf field: optional common.User user_info = 2
      */
     userInfo?: User;
+    /**
+     * @generated from protobuf field: optional string role_key = 3
+     */
+    roleKey?: string;
+    /**
+     * @generated from protobuf field: optional string role_name = 4
+     */
+    roleName?: string;
+    /**
+     * @generated from protobuf field: repeated string menu_permissions = 5
+     */
+    menuPermissions: string[];
+    /**
+     * @generated from protobuf field: repeated string button_permissions = 6
+     */
+    buttonPermissions: string[];
+    /**
+     * @generated from protobuf field: optional int64 permission_version = 7
+     */
+    permissionVersion?: bigint;
+}
+/**
+ * @generated from protobuf message api_user.ChangePasswordRequest
+ */
+export interface ChangePasswordRequest {
+    /**
+     * @generated from protobuf field: optional string current_password = 1
+     */
+    currentPassword?: string;
+    /**
+     * @generated from protobuf field: optional string new_password = 2
+     */
+    newPassword?: string;
+}
+/**
+ * @generated from protobuf message api_user.ChangePasswordResponse
+ */
+export interface ChangePasswordResponse {
+    /**
+     * @generated from protobuf field: optional common.Status status = 1
+     */
+    status?: Status;
 }
 /**
  * @generated from protobuf message api_user.UpdateUserInfoRequest
@@ -124,6 +166,18 @@ export interface GetPlatformInfoResponse {
      * @generated from protobuf field: string agent_release_tag = 22
      */
     agentReleaseTag: string;
+    /**
+     * @generated from protobuf field: optional string default_theme = 23
+     */
+    defaultTheme?: string;
+    /**
+     * @generated from protobuf field: optional bool show_footer = 24
+     */
+    showFooter?: boolean;
+    /**
+     * @generated from protobuf field: optional bool page_watermark = 25
+     */
+    pageWatermark?: boolean;
 }
 /**
  * @generated from protobuf message api_user.OverviewTrafficBucket
@@ -516,11 +570,18 @@ class GetUserInfoResponse$Type extends MessageType<GetUserInfoResponse> {
     constructor() {
         super("api_user.GetUserInfoResponse", [
             { no: 1, name: "status", kind: "message", T: () => Status },
-            { no: 2, name: "user_info", kind: "message", T: () => User }
+            { no: 2, name: "user_info", kind: "message", T: () => User },
+            { no: 3, name: "role_key", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "role_name", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "menu_permissions", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 6, name: "button_permissions", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 7, name: "permission_version", kind: "scalar", opt: true, T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
         ]);
     }
     create(value?: PartialMessage<GetUserInfoResponse>): GetUserInfoResponse {
         const message = globalThis.Object.create((this.messagePrototype!));
+        message.menuPermissions = [];
+        message.buttonPermissions = [];
         if (value !== undefined)
             reflectionMergePartial<GetUserInfoResponse>(this, message, value);
         return message;
@@ -535,6 +596,21 @@ class GetUserInfoResponse$Type extends MessageType<GetUserInfoResponse> {
                     break;
                 case /* optional common.User user_info */ 2:
                     message.userInfo = User.internalBinaryRead(reader, reader.uint32(), options, message.userInfo);
+                    break;
+                case /* optional string role_key */ 3:
+                    message.roleKey = reader.string();
+                    break;
+                case /* optional string role_name */ 4:
+                    message.roleName = reader.string();
+                    break;
+                case /* repeated string menu_permissions */ 5:
+                    message.menuPermissions.push(reader.string());
+                    break;
+                case /* repeated string button_permissions */ 6:
+                    message.buttonPermissions.push(reader.string());
+                    break;
+                case /* optional int64 permission_version */ 7:
+                    message.permissionVersion = reader.int64().toBigInt();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -554,6 +630,21 @@ class GetUserInfoResponse$Type extends MessageType<GetUserInfoResponse> {
         /* optional common.User user_info = 2; */
         if (message.userInfo)
             User.internalBinaryWrite(message.userInfo, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        /* optional string role_key = 3; */
+        if (message.roleKey !== undefined)
+            writer.tag(3, WireType.LengthDelimited).string(message.roleKey);
+        /* optional string role_name = 4; */
+        if (message.roleName !== undefined)
+            writer.tag(4, WireType.LengthDelimited).string(message.roleName);
+        /* repeated string menu_permissions = 5; */
+        for (let i = 0; i < message.menuPermissions.length; i++)
+            writer.tag(5, WireType.LengthDelimited).string(message.menuPermissions[i]);
+        /* repeated string button_permissions = 6; */
+        for (let i = 0; i < message.buttonPermissions.length; i++)
+            writer.tag(6, WireType.LengthDelimited).string(message.buttonPermissions[i]);
+        /* optional int64 permission_version = 7; */
+        if (message.permissionVersion !== undefined)
+            writer.tag(7, WireType.Varint).int64(message.permissionVersion);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -564,6 +655,105 @@ class GetUserInfoResponse$Type extends MessageType<GetUserInfoResponse> {
  * @generated MessageType for protobuf message api_user.GetUserInfoResponse
  */
 export const GetUserInfoResponse = new GetUserInfoResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class ChangePasswordRequest$Type extends MessageType<ChangePasswordRequest> {
+    constructor() {
+        super("api_user.ChangePasswordRequest", [
+            { no: 1, name: "current_password", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "new_password", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<ChangePasswordRequest>): ChangePasswordRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        if (value !== undefined)
+            reflectionMergePartial<ChangePasswordRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: ChangePasswordRequest): ChangePasswordRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* optional string current_password */ 1:
+                    message.currentPassword = reader.string();
+                    break;
+                case /* optional string new_password */ 2:
+                    message.newPassword = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: ChangePasswordRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* optional string current_password = 1; */
+        if (message.currentPassword !== undefined)
+            writer.tag(1, WireType.LengthDelimited).string(message.currentPassword);
+        /* optional string new_password = 2; */
+        if (message.newPassword !== undefined)
+            writer.tag(2, WireType.LengthDelimited).string(message.newPassword);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_user.ChangePasswordRequest
+ */
+export const ChangePasswordRequest = new ChangePasswordRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class ChangePasswordResponse$Type extends MessageType<ChangePasswordResponse> {
+    constructor() {
+        super("api_user.ChangePasswordResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status }
+        ]);
+    }
+    create(value?: PartialMessage<ChangePasswordResponse>): ChangePasswordResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        if (value !== undefined)
+            reflectionMergePartial<ChangePasswordResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: ChangePasswordResponse): ChangePasswordResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* optional common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: ChangePasswordResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* optional common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_user.ChangePasswordResponse
+ */
+export const ChangePasswordResponse = new ChangePasswordResponse$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class UpdateUserInfoRequest$Type extends MessageType<UpdateUserInfoRequest> {
     constructor() {
@@ -718,7 +908,10 @@ class GetPlatformInfoResponse$Type extends MessageType<GetPlatformInfoResponse> 
             { no: 19, name: "bound_frp_server_count", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 20, name: "agent_rpc_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 21, name: "agent_api_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 22, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 22, name: "agent_release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 23, name: "default_theme", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 24, name: "show_footer", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 25, name: "page_watermark", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ }
         ]);
     }
     create(value?: PartialMessage<GetPlatformInfoResponse>): GetPlatformInfoResponse {
@@ -787,6 +980,15 @@ class GetPlatformInfoResponse$Type extends MessageType<GetPlatformInfoResponse> 
                 case /* string agent_release_tag */ 22:
                     message.agentReleaseTag = reader.string();
                     break;
+                case /* optional string default_theme */ 23:
+                    message.defaultTheme = reader.string();
+                    break;
+                case /* optional bool show_footer */ 24:
+                    message.showFooter = reader.bool();
+                    break;
+                case /* optional bool page_watermark */ 25:
+                    message.pageWatermark = reader.bool();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -841,6 +1043,15 @@ class GetPlatformInfoResponse$Type extends MessageType<GetPlatformInfoResponse> 
         /* string agent_release_tag = 22; */
         if (message.agentReleaseTag !== "")
             writer.tag(22, WireType.LengthDelimited).string(message.agentReleaseTag);
+        /* optional string default_theme = 23; */
+        if (message.defaultTheme !== undefined)
+            writer.tag(23, WireType.LengthDelimited).string(message.defaultTheme);
+        /* optional bool show_footer = 24; */
+        if (message.showFooter !== undefined)
+            writer.tag(24, WireType.Varint).bool(message.showFooter);
+        /* optional bool page_watermark = 25; */
+        if (message.pageWatermark !== undefined)
+            writer.tag(25, WireType.Varint).bool(message.pageWatermark);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

@@ -6,6 +6,7 @@ import (
 
 	"github.com/VaalaCat/frp-panel/common"
 	"github.com/VaalaCat/frp-panel/conf"
+	"github.com/VaalaCat/frp-panel/models"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/dao"
@@ -53,5 +54,15 @@ func getPlatformInfo(appInstance app.Application, c *gin.Context) (*pb.GetPlatfo
 	if response.AgentApiUrl == "" {
 		response.AgentApiUrl = cfg.Master.APIScheme + "://" + net.JoinHostPort(cfg.Master.APIHost, strconv.Itoa(cfg.Master.APIPort))
 	}
+	general := models.DefaultGeneralSettings()
+	if runtimeGeneral := appInstance.GetRuntimeConfig().General; runtimeGeneral != nil {
+		general = *runtimeGeneral
+		if general.DefaultTheme != "dark" && general.DefaultTheme != "system" {
+			general.DefaultTheme = "light"
+		}
+	}
+	response.DefaultTheme = &general.DefaultTheme
+	response.ShowFooter = &general.ShowFooter
+	response.PageWatermark = &general.Watermark
 	return response, nil
 }

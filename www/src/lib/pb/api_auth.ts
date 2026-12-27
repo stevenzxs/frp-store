@@ -24,6 +24,14 @@ export interface LoginRequest {
      * @generated from protobuf field: optional string password = 2
      */
     password?: string;
+    /**
+     * @generated from protobuf field: optional bool remember = 3
+     */
+    remember?: boolean;
+    /**
+     * @generated from protobuf field: optional string email_code = 4
+     */
+    emailCode?: string;
 }
 /**
  * @generated from protobuf message api_auth.LoginResponse
@@ -37,6 +45,10 @@ export interface LoginResponse {
      * @generated from protobuf field: optional string token = 2
      */
     token?: string;
+    /**
+     * @generated from protobuf field: optional bool two_factor_required = 3
+     */
+    twoFactorRequired?: boolean;
 }
 /**
  * @generated from protobuf message api_auth.RegisterRequest
@@ -58,6 +70,10 @@ export interface RegisterRequest {
      * @generated from protobuf field: optional string email_code = 4
      */
     emailCode?: string;
+    /**
+     * @generated from protobuf field: optional string confirm_password = 5
+     */
+    confirmPassword?: string;
 }
 /**
  * @generated from protobuf message api_auth.RegisterResponse
@@ -76,6 +92,10 @@ export interface SendEmailCodeRequest {
      * @generated from protobuf field: optional string email = 1
      */
     email?: string;
+    /**
+     * @generated from protobuf field: optional string purpose = 2
+     */
+    purpose?: string;
 }
 /**
  * @generated from protobuf message api_auth.SendEmailCodeResponse
@@ -103,6 +123,48 @@ export interface GetRegisterStatusResponse {
      * @generated from protobuf field: optional bool code_required = 2
      */
     codeRequired?: boolean;
+    /**
+     * @generated from protobuf field: optional bool initialized = 3
+     */
+    initialized?: boolean;
+    /**
+     * @generated from protobuf field: optional bool first_run = 4
+     */
+    firstRun?: boolean;
+    /**
+     * @generated from protobuf field: optional bool register_enabled = 5
+     */
+    registerEnabled?: boolean;
+    /**
+     * @generated from protobuf field: optional string mode = 6
+     */
+    mode?: string;
+    /**
+     * @generated from protobuf field: optional bool first_admin_code_required = 7
+     */
+    firstAdminCodeRequired?: boolean;
+    /**
+     * @generated from protobuf field: optional bool smtp_configured = 8
+     */
+    smtpConfigured?: boolean;
+}
+/**
+ * @generated from protobuf message api_auth.ForgotPasswordRequest
+ */
+export interface ForgotPasswordRequest {
+    /**
+     * @generated from protobuf field: optional string email = 1
+     */
+    email?: string;
+}
+/**
+ * @generated from protobuf message api_auth.ForgotPasswordResponse
+ */
+export interface ForgotPasswordResponse {
+    /**
+     * @generated from protobuf field: optional common.Status status = 1
+     */
+    status?: Status;
 }
 /**
  * @generated from protobuf message api_auth.APIPermission
@@ -148,7 +210,9 @@ class LoginRequest$Type extends MessageType<LoginRequest> {
     constructor() {
         super("api_auth.LoginRequest", [
             { no: 1, name: "username", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
-            { no: 2, name: "password", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
+            { no: 2, name: "password", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "remember", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 4, name: "email_code", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
         ]);
     }
     create(value?: PartialMessage<LoginRequest>): LoginRequest {
@@ -168,6 +232,12 @@ class LoginRequest$Type extends MessageType<LoginRequest> {
                 case /* optional string password */ 2:
                     message.password = reader.string();
                     break;
+                case /* optional bool remember */ 3:
+                    message.remember = reader.bool();
+                    break;
+                case /* optional string email_code */ 4:
+                    message.emailCode = reader.string();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -186,6 +256,12 @@ class LoginRequest$Type extends MessageType<LoginRequest> {
         /* optional string password = 2; */
         if (message.password !== undefined)
             writer.tag(2, WireType.LengthDelimited).string(message.password);
+        /* optional bool remember = 3; */
+        if (message.remember !== undefined)
+            writer.tag(3, WireType.Varint).bool(message.remember);
+        /* optional string email_code = 4; */
+        if (message.emailCode !== undefined)
+            writer.tag(4, WireType.LengthDelimited).string(message.emailCode);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -201,7 +277,8 @@ class LoginResponse$Type extends MessageType<LoginResponse> {
     constructor() {
         super("api_auth.LoginResponse", [
             { no: 1, name: "status", kind: "message", T: () => Status },
-            { no: 2, name: "token", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
+            { no: 2, name: "token", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "two_factor_required", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ }
         ]);
     }
     create(value?: PartialMessage<LoginResponse>): LoginResponse {
@@ -221,6 +298,9 @@ class LoginResponse$Type extends MessageType<LoginResponse> {
                 case /* optional string token */ 2:
                     message.token = reader.string();
                     break;
+                case /* optional bool two_factor_required */ 3:
+                    message.twoFactorRequired = reader.bool();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -239,6 +319,9 @@ class LoginResponse$Type extends MessageType<LoginResponse> {
         /* optional string token = 2; */
         if (message.token !== undefined)
             writer.tag(2, WireType.LengthDelimited).string(message.token);
+        /* optional bool two_factor_required = 3; */
+        if (message.twoFactorRequired !== undefined)
+            writer.tag(3, WireType.Varint).bool(message.twoFactorRequired);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -256,7 +339,8 @@ class RegisterRequest$Type extends MessageType<RegisterRequest> {
             { no: 1, name: "username", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
             { no: 2, name: "password", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
             { no: 3, name: "email", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
-            { no: 4, name: "email_code", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
+            { no: 4, name: "email_code", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "confirm_password", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
         ]);
     }
     create(value?: PartialMessage<RegisterRequest>): RegisterRequest {
@@ -282,6 +366,9 @@ class RegisterRequest$Type extends MessageType<RegisterRequest> {
                 case /* optional string email_code */ 4:
                     message.emailCode = reader.string();
                     break;
+                case /* optional string confirm_password */ 5:
+                    message.confirmPassword = reader.string();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -306,6 +393,9 @@ class RegisterRequest$Type extends MessageType<RegisterRequest> {
         /* optional string email_code = 4; */
         if (message.emailCode !== undefined)
             writer.tag(4, WireType.LengthDelimited).string(message.emailCode);
+        /* optional string confirm_password = 5; */
+        if (message.confirmPassword !== undefined)
+            writer.tag(5, WireType.LengthDelimited).string(message.confirmPassword);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -366,7 +456,8 @@ export const RegisterResponse = new RegisterResponse$Type();
 class SendEmailCodeRequest$Type extends MessageType<SendEmailCodeRequest> {
     constructor() {
         super("api_auth.SendEmailCodeRequest", [
-            { no: 1, name: "email", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
+            { no: 1, name: "email", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "purpose", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
         ]);
     }
     create(value?: PartialMessage<SendEmailCodeRequest>): SendEmailCodeRequest {
@@ -383,6 +474,9 @@ class SendEmailCodeRequest$Type extends MessageType<SendEmailCodeRequest> {
                 case /* optional string email */ 1:
                     message.email = reader.string();
                     break;
+                case /* optional string purpose */ 2:
+                    message.purpose = reader.string();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -398,6 +492,9 @@ class SendEmailCodeRequest$Type extends MessageType<SendEmailCodeRequest> {
         /* optional string email = 1; */
         if (message.email !== undefined)
             writer.tag(1, WireType.LengthDelimited).string(message.email);
+        /* optional string purpose = 2; */
+        if (message.purpose !== undefined)
+            writer.tag(2, WireType.LengthDelimited).string(message.purpose);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -497,7 +594,13 @@ class GetRegisterStatusResponse$Type extends MessageType<GetRegisterStatusRespon
     constructor() {
         super("api_auth.GetRegisterStatusResponse", [
             { no: 1, name: "status", kind: "message", T: () => Status },
-            { no: 2, name: "code_required", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ }
+            { no: 2, name: "code_required", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 3, name: "initialized", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 4, name: "first_run", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 5, name: "register_enabled", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 6, name: "mode", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 7, name: "first_admin_code_required", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 8, name: "smtp_configured", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ }
         ]);
     }
     create(value?: PartialMessage<GetRegisterStatusResponse>): GetRegisterStatusResponse {
@@ -517,6 +620,24 @@ class GetRegisterStatusResponse$Type extends MessageType<GetRegisterStatusRespon
                 case /* optional bool code_required */ 2:
                     message.codeRequired = reader.bool();
                     break;
+                case /* optional bool initialized */ 3:
+                    message.initialized = reader.bool();
+                    break;
+                case /* optional bool first_run */ 4:
+                    message.firstRun = reader.bool();
+                    break;
+                case /* optional bool register_enabled */ 5:
+                    message.registerEnabled = reader.bool();
+                    break;
+                case /* optional string mode */ 6:
+                    message.mode = reader.string();
+                    break;
+                case /* optional bool first_admin_code_required */ 7:
+                    message.firstAdminCodeRequired = reader.bool();
+                    break;
+                case /* optional bool smtp_configured */ 8:
+                    message.smtpConfigured = reader.bool();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -535,6 +656,24 @@ class GetRegisterStatusResponse$Type extends MessageType<GetRegisterStatusRespon
         /* optional bool code_required = 2; */
         if (message.codeRequired !== undefined)
             writer.tag(2, WireType.Varint).bool(message.codeRequired);
+        /* optional bool initialized = 3; */
+        if (message.initialized !== undefined)
+            writer.tag(3, WireType.Varint).bool(message.initialized);
+        /* optional bool first_run = 4; */
+        if (message.firstRun !== undefined)
+            writer.tag(4, WireType.Varint).bool(message.firstRun);
+        /* optional bool register_enabled = 5; */
+        if (message.registerEnabled !== undefined)
+            writer.tag(5, WireType.Varint).bool(message.registerEnabled);
+        /* optional string mode = 6; */
+        if (message.mode !== undefined)
+            writer.tag(6, WireType.LengthDelimited).string(message.mode);
+        /* optional bool first_admin_code_required = 7; */
+        if (message.firstAdminCodeRequired !== undefined)
+            writer.tag(7, WireType.Varint).bool(message.firstAdminCodeRequired);
+        /* optional bool smtp_configured = 8; */
+        if (message.smtpConfigured !== undefined)
+            writer.tag(8, WireType.Varint).bool(message.smtpConfigured);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -545,6 +684,98 @@ class GetRegisterStatusResponse$Type extends MessageType<GetRegisterStatusRespon
  * @generated MessageType for protobuf message api_auth.GetRegisterStatusResponse
  */
 export const GetRegisterStatusResponse = new GetRegisterStatusResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class ForgotPasswordRequest$Type extends MessageType<ForgotPasswordRequest> {
+    constructor() {
+        super("api_auth.ForgotPasswordRequest", [
+            { no: 1, name: "email", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<ForgotPasswordRequest>): ForgotPasswordRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        if (value !== undefined)
+            reflectionMergePartial<ForgotPasswordRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: ForgotPasswordRequest): ForgotPasswordRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* optional string email */ 1:
+                    message.email = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: ForgotPasswordRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* optional string email = 1; */
+        if (message.email !== undefined)
+            writer.tag(1, WireType.LengthDelimited).string(message.email);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.ForgotPasswordRequest
+ */
+export const ForgotPasswordRequest = new ForgotPasswordRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class ForgotPasswordResponse$Type extends MessageType<ForgotPasswordResponse> {
+    constructor() {
+        super("api_auth.ForgotPasswordResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status }
+        ]);
+    }
+    create(value?: PartialMessage<ForgotPasswordResponse>): ForgotPasswordResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        if (value !== undefined)
+            reflectionMergePartial<ForgotPasswordResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: ForgotPasswordResponse): ForgotPasswordResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* optional common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: ForgotPasswordResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* optional common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_auth.ForgotPasswordResponse
+ */
+export const ForgotPasswordResponse = new ForgotPasswordResponse$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class APIPermission$Type extends MessageType<APIPermission> {
     constructor() {

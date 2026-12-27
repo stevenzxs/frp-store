@@ -99,8 +99,24 @@ func UpdateRuntimeConfig(instance app.Application) gin.HandlerFunc {
 					FromAddress: from,
 					UseTLS:      req.Smtp.GetUseTls(),
 				}
+				if current.Smtp != nil {
+					cfg.Smtp.Encryption = current.Smtp.Encryption
+					cfg.Smtp.RegisterEmailCodeEnabled = current.Smtp.RegisterEmailCodeEnabled
+				}
 			}
 		}
+		// 管理后台维护的设置与签名密钥不受旧运行配置接口影响。
+		if current.General != nil {
+			general := *current.General
+			cfg.General = &general
+		}
+		if current.Security != nil {
+			security := *current.Security
+			cfg.Security = &security
+		}
+		cfg.JWTSigningKey = current.JWTSigningKey
+		cfg.JWTKeyVersion = current.JWTKeyVersion
+		cfg.PermissionVersion = current.PermissionVersion
 
 		// 5. 按保存顺序提交配置，省略下载地址时沿用原值。
 		saves.Lock()

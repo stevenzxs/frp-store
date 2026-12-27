@@ -127,6 +127,39 @@ func (q *frpClientQueryImpl) ListConsoleTunnels(user models.UserInfo, filter Con
 	return records, total, nil
 }
 
+// ListAllConsoleTunnels 返回符合筛选条件的全部控制台隧道，供管理后台自行分页与按用户筛选。
+func (q *frpClientQueryImpl) ListAllConsoleTunnels(user models.UserInfo, filter ConsoleTunnelFilter) ([]*ConsoleTunnelRecord, error) {
+	if user == nil || !user.Valid() {
+		return nil, fmt.Errorf("invalid console tunnel list user")
+	}
+	var proxies []models.FRPClientProxy
+	err := q.db().WithContext(requestDBContext(q.ctx)).Transaction(func(tx *gorm.DB) error {
+		base := consoleTunnelQuery(tx, user)
+		if filter.Protocol != "" {
+			base = base.Where("frp_client_proxies.proxy_type = ?", filter.Protocol)
+		}
+		if filter.NodeID != "" {
+			base = base.Where("frp_clients.frp_server_id = ?", filter.NodeID)
+		}
+		if filter.DeviceID != "" {
+			base = base.Where("frp_clients.agent_id = ?", filter.DeviceID)
+		}
+		return base.Select("frp_client_proxies.*").Order("frp_client_proxies.updated_at DESC, frp_client_proxies.frp_client_proxy_id ASC").Find(&proxies).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	records := make([]*ConsoleTunnelRecord, 0, len(proxies))
+	for _, proxy := range proxies {
+		record, err := q.GetConsoleTunnel(user, proxy.FRPClientProxyID)
+		if err != nil {
+			return nil, err
+		}
+		records = append(records, record)
+	}
+	return records, nil
+}
+
 // UpdateConsoleTunnelTarget 仅修改控制台隧道的本地目标地址与端口。
 func (m *frpClientMutationImpl) UpdateConsoleTunnelTarget(user models.UserInfo, id string, expectedVersion int64, localIP string, localPort int) (*FRPServiceMutationResult, error) {
 	if localIP == "" || localPort < 1 || localPort > 65535 {

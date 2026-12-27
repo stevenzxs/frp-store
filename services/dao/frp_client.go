@@ -23,6 +23,7 @@ type FRPClientQuery interface {
 	ListFRPClients(user models.UserInfo, page, size int, keyword string, agentIDs, frpServerIDs []string, sort *pb.ListSort) ([]*models.FRPClient, int64, error)
 	GetConsoleTunnel(models.UserInfo, string) (*ConsoleTunnelRecord, error)
 	ListConsoleTunnels(models.UserInfo, ConsoleTunnelFilter) ([]*ConsoleTunnelRecord, int64, error)
+	ListAllConsoleTunnels(models.UserInfo, ConsoleTunnelFilter) ([]*ConsoleTunnelRecord, error)
 }
 
 type FRPClientMutation interface {

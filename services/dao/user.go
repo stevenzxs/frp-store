@@ -129,6 +129,9 @@ func (q *userQuery) CheckUserPassword(userNameOrEmail, password string) (bool, m
 	}).First(&user).Error; err != nil {
 		return false, nil, err
 	}
+	if user.Status == models.STATUS_BANED || user.Status == models.STATUS_PENDING {
+		return false, nil, nil
+	}
 	return utils.CheckPasswordHash(password, user.Password), user, nil
 }
 
