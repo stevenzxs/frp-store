@@ -4,17 +4,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import type { ConsoleDevice, ConsoleDomain, ConsoleNode } from "@/lib/console/types"
 import { protocolLabels, type ConsoleTunnelDraft } from "@/lib/console/draft"
+import { formatBandwidthLimit, formatQuotaLimit } from "@/lib/traffic-quota"
 
 export function TunnelSummary({
   draft,
   node,
   domain,
   device,
+  cycleDays = 30,
 }: {
   draft: ConsoleTunnelDraft
   node?: ConsoleNode
   domain?: ConsoleDomain
   device?: ConsoleDevice
+  cycleDays?: number
 }) {
   const { t } = useTranslation()
   const proto = protocolLabels[draft.protocol]
@@ -78,6 +81,21 @@ export function TunnelSummary({
             <div className="flex justify-between gap-2">
               <dt className="text-ui color-muted">{t("console.create.keyDispatch")}</dt>
               <dd>{t("console.create.dispatchAsync")}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-ui color-muted">{t("console.create.keyBandwidth")}</dt>
+              <dd>{formatBandwidthLimit(draft.bandwidthLimitMbps, t)}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-ui color-muted">{t("console.create.keyQuota")}</dt>
+              <dd>
+                {formatQuotaLimit(
+                  draft.quotaBytes,
+                  draft.quotaBytes <= 0,
+                  cycleDays,
+                  t
+                )}
+              </dd>
             </div>
           </dl>
         </CardContent>

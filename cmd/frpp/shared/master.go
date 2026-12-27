@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/VaalaCat/frp-panel/biz/master/auth"
+	bizquota "github.com/VaalaCat/frp-panel/biz/master/quota"
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/cache"
@@ -61,10 +62,14 @@ func runMaster(param runMasterParam) {
 
 	logger.Logger(param.Ctx).Infof("start to run master")
 	var wg conc.WaitGroup
+	var quotaCancel context.CancelFunc
 
 	// 3. 绑定服务监听器的启动和停止。
 	param.Lc.Append(fx.Hook{
 		OnStart: func(ctx context.Context) error {
+			quotaCtx, cancel := context.WithCancel(context.Background())
+			quotaCancel = cancel
+			wg.Go(func() { bizquota.RunTicker(quotaCtx, param.AppInstance) })
 			wg.Go(func() {
 				if err := param.MasterService.GetServer().Serve(param.WsListener); err != nil && !errors.Is(err, grpc.ErrServerStopped) && !errors.Is(err, net.ErrClosed) {
 					logger.Logger(param.Ctx).Errorf("gRPC server error: %v", err)
@@ -75,6 +80,9 @@ func runMaster(param runMasterParam) {
 			return nil
 		},
 		OnStop: func(ctx context.Context) error {
+			if quotaCancel != nil {
+				quotaCancel()
+			}
 			param.MasterService.GetServer().Stop()
 			param.TLSMuxServer.Stop()
 			param.HTTPMuxServer.Stop()

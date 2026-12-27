@@ -21,3 +21,14 @@ test("console tunnel status maps runtime kinds to ResourceStatus tones", () => {
     assert.equal(status.labelKey, `console.status.${statusKind}`)
   }
 })
+
+test("quotaBlocked overrides runtime status so exhausted tunnels never look like manual stops", () => {
+  const status = getConsoleTunnelStatus({
+    statusKind: "stopped",
+    quotaBlocked: true,
+  })
+  assert.equal(status.tone, "destructive")
+  assert.equal(status.confirmed, true)
+  assert.equal(status.labelKey, "quota.quotaBlockedBadge")
+  assert.deepEqual(status.detailKeys, ["quota.quotaBlockedTitle"])
+})

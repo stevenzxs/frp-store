@@ -9,12 +9,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/VaalaCat/frp-panel/biz/master/frp/client/proxy"
+	bizquota "github.com/VaalaCat/frp-panel/biz/master/quota"
 	"github.com/VaalaCat/frp-panel/common"
+	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/models"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/dao"
 	"github.com/VaalaCat/frp-panel/services/frpconfig"
+	"github.com/VaalaCat/frp-panel/services/trafficquota"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -75,20 +78,36 @@ func (h *tunnelProjector) project(ctx *app.Context, record *dao.ConsoleTunnelRec
 		}
 	}
 	item := &pb.ConsoleTunnelItem{
-		Id:           record.Proxy.FRPClientProxyID,
-		Name:         record.Proxy.Name,
-		Protocol:     record.Proxy.ProxyType,
-		NodeId:       stringValue(record.Client.FRPServerID),
-		NodeName:     record.ServerName,
-		DeviceId:     stringValue(record.Client.AgentID),
-		DeviceName:   record.AgentName,
-		PublicUrl:    publicURL,
-		LocalAddress: localIP,
-		LocalPort:    localPort,
-		RemotePort:   remotePort,
-		Version:      record.Client.Version,
-		CreatedAt:    record.Proxy.CreatedAt.UnixMilli(),
-		UpdatedAt:    record.Proxy.UpdatedAt.UnixMilli(),
+		Id:                     record.Proxy.FRPClientProxyID,
+		Name:                   record.Proxy.Name,
+		Protocol:               record.Proxy.ProxyType,
+		NodeId:                 stringValue(record.Client.FRPServerID),
+		NodeName:               record.ServerName,
+		DeviceId:               stringValue(record.Client.AgentID),
+		DeviceName:             record.AgentName,
+		PublicUrl:              publicURL,
+		LocalAddress:           localIP,
+		LocalPort:              localPort,
+		RemotePort:             remotePort,
+		Version:                record.Client.Version,
+		CreatedAt:              record.Proxy.CreatedAt.UnixMilli(),
+		UpdatedAt:              record.Proxy.UpdatedAt.UnixMilli(),
+		BandwidthLimitMbps:     int32(record.Proxy.BandwidthLimitMbps),
+		QuotaBytes:             record.Proxy.BaseQuotaBytes,
+		QuotaCycleUsedOutBytes: record.Proxy.QuotaCycleUsedOutBytes,
+		PackageBalanceBytes:    record.Proxy.PackageBalanceBytes,
+		QuotaRemainingBytes:    trafficquota.RemainingBytes(record.Proxy),
+		QuotaBlocked:           record.Proxy.QuotaBlocked,
+		QuotaUnlimited:         record.Proxy.BaseQuotaBytes <= 0,
+		Stopped:                record.Proxy.Stopped,
+	}
+	cycleDays := bizquota.CycleDays(ctx)
+	if record.Proxy.QuotaCycleStartedAt != nil {
+		item.QuotaCycleStartedAt = record.Proxy.QuotaCycleStartedAt.UnixMilli()
+		item.QuotaCycleEndsAt = trafficquota.CycleEndsAt(*record.Proxy.QuotaCycleStartedAt, cycleDays).UnixMilli()
+	}
+	if record.Proxy.QuotaBlockedAt != nil {
+		item.QuotaBlockedAt = record.Proxy.QuotaBlockedAt.UnixMilli()
 	}
 	item.StatusKind, item.RunningVersion = h.statusKind(ctx, record)
 	return item, nil
@@ -104,7 +123,7 @@ func stringValue(value *string) string {
 }
 
 func (h *tunnelProjector) statusKind(ctx *app.Context, record *dao.ConsoleTunnelRecord) (string, int64) {
-	if record.Proxy.Stopped || record.Client.DesiredState == pb.FRPDesiredState_FRP_DESIRED_STATE_STOPPED {
+	if record.Proxy.EffectiveStopped() || record.Client.DesiredState == pb.FRPDesiredState_FRP_DESIRED_STATE_STOPPED {
 		return "stopped", 0
 	}
 	if record.Client.AgentID == nil || record.Client.FRPServerID == nil {
@@ -239,6 +258,12 @@ func CreateConsoleTunnelForUser(ctx *app.Context, user models.UserInfo, req *pb.
 	if req.GetLocalPort() < 1 || req.GetLocalPort() > 65535 {
 		return nil, fmt.Errorf("invalid local port")
 	}
+	if err := defs.ValidateBandwidthLimitMbps(req.GetBandwidthLimitMbps()); err != nil {
+		return nil, err
+	}
+	if err := defs.ValidateTrafficQuotaBytes(req.GetQuotaBytes()); err != nil {
+		return nil, err
+	}
 	localIP := strings.TrimSpace(req.GetLocalAddress())
 	if localIP == "" {
 		localIP = "127.0.0.1"
@@ -286,6 +311,7 @@ func CreateConsoleTunnelForUser(ctx *app.Context, user models.UserInfo, req *pb.
 	placement := dao.FRPServicePlacement{
 		AgentID: req.GetDeviceId(), FRPServerID: req.GetNodeId(), ConsoleManaged: true,
 		IdempotencyKey: req.GetIdempotencyKey(), AutoAllocatePort: autoAllocatePort,
+		BandwidthLimitMbps: int(req.GetBandwidthLimitMbps()), QuotaBytes: req.GetQuotaBytes(),
 	}
 	var result *dao.FRPServiceMutationResult
 	db := ctx.GetApp().GetDBManager().GetDefaultDB().WithContext(ctx.GetCtx())
@@ -394,6 +420,60 @@ func DeleteConsoleTunnel(ctx *app.Context, req *pb.DeleteConsoleTunnelRequest) (
 	}
 	proxy.NotifyFRPServiceChanges(ctx, result.Changes)
 	return &pb.DeleteConsoleTunnelResponse{Status: &pb.Status{Code: pb.RespCode_RESP_CODE_SUCCESS, Message: "ok"}}, nil
+}
+
+// PurchaseConsoleTrafficPackage 为当前用户自己的隧道购买流量包。当前未接入支付，调用即直接到账。
+func PurchaseConsoleTrafficPackage(ctx *app.Context, req *pb.PurchaseConsoleTrafficPackageRequest) (*pb.PurchaseConsoleTrafficPackageResponse, error) {
+	user := common.GetUserInfo(ctx)
+	if user == nil || !user.Valid() {
+		return nil, fmt.Errorf("invalid user")
+	}
+	tunnelID := strings.TrimSpace(req.GetTunnelId())
+	if tunnelID == "" {
+		tunnelID = strings.TrimSpace(req.GetFrpClientProxyId())
+	}
+	if tunnelID == "" {
+		return nil, fmt.Errorf("tunnel_id is required")
+	}
+	record, err := dao.NewQuery(ctx).GetConsoleTunnel(user, tunnelID)
+	if err != nil {
+		return nil, err
+	}
+	if record.Client.OwnerUserID != user.GetUserID() || record.Client.TenantID != user.GetTenantID() {
+		return nil, gorm.ErrRecordNotFound
+	}
+	packageBytes, err := defs.ResolveTrafficPackageBytes(req.GetPackageId(), req.GetPackageBytes())
+	if err != nil {
+		return nil, err
+	}
+	result, err := bizquota.GrantTrafficPackage(ctx, record.Client.TenantID, tunnelID, packageBytes, defs.TrafficPackageSourceConsolePurchase, user.GetUserID(), "")
+	if err != nil {
+		return nil, err
+	}
+	item, err := projectTunnelByIDForUser(ctx, user, tunnelID)
+	if err != nil {
+		return nil, err
+	}
+	message := "支付尚未接入，流量包已直接到账"
+	if hasEffectiveRecovery(result, trafficquota.TransitionRecoveredPackage) {
+		message += "，隧道已自动恢复"
+	}
+	return &pb.PurchaseConsoleTrafficPackageResponse{
+		Status: &pb.Status{Code: pb.RespCode_RESP_CODE_SUCCESS, Message: "ok"},
+		Tunnel: item, Message: message,
+	}, nil
+}
+
+func hasEffectiveRecovery(result *dao.QuotaMutationResult, kind string) bool {
+	if result == nil {
+		return false
+	}
+	for _, transition := range result.Transitions {
+		if transition.Kind == kind && !transition.ManuallyStopped {
+			return true
+		}
+	}
+	return false
 }
 
 func requireSharedServer(ctx *app.Context, serverID string) (*models.FRPServer, error) {

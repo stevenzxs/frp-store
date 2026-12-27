@@ -176,6 +176,17 @@ message AdminTunnelItem {
   int64 version = 14;
   int64 created_at = 15;
   int64 updated_at = 16;
+  int32 bandwidth_limit_mbps = 17;
+  int64 quota_bytes = 18;
+  int64 quota_cycle_started_at = 19;
+  int64 quota_cycle_ends_at = 20;
+  int64 quota_cycle_used_out_bytes = 21;
+  int64 package_balance_bytes = 22;
+  int64 quota_remaining_bytes = 23;
+  bool quota_blocked = 24;
+  int64 quota_blocked_at = 25;
+  bool quota_unlimited = 26;
+  bool stopped = 27;
 }
 
 message ListAdminTunnelsRequest {
@@ -203,6 +214,8 @@ message CreateAdminTunnelRequest {
   int32 remote_port = 7;
   string domain_id = 8;
   string idempotency_key = 9;
+  int32 bandwidth_limit_mbps = 10;
+  int64 quota_bytes = 11;
 }
 
 message CreateAdminTunnelResponse {
@@ -215,6 +228,8 @@ message UpdateAdminTunnelRequest {
   int64 expected_version = 2;
   string local_address = 3;
   int32 local_port = 4;
+  optional int32 bandwidth_limit_mbps = 5;
+  optional int64 quota_bytes = 6;
 }
 
 message UpdateAdminTunnelResponse {
@@ -240,6 +255,21 @@ message DeleteAdminTunnelRequest {
 
 message DeleteAdminTunnelResponse {
   optional common.Status status = 1;
+}
+
+message GrantAdminTrafficPackageRequest {
+  string id = 1;
+  string tunnel_id = 2;
+  string frp_client_proxy_id = 3;
+  int64 package_bytes = 4;
+  string note = 5;
+  string package_id = 6;
+}
+
+message GrantAdminTrafficPackageResponse {
+  optional common.Status status = 1;
+  AdminTunnelItem tunnel = 2;
+  string message = 3;
 }
 
 message AdminDomainItem {

@@ -28,11 +28,12 @@
 | `/admin/nodes/install/status` | `{task_id}` | `admin:node:view`（仅任务创建管理员可查） |
 | `/admin/downloads/get` | `{release_tag?}` | `admin:download:list` |
 | `/admin/tunnels/list` | `{page,page_size,keyword,protocol,status,sort}` | `admin:tunnel:view` |
-| `/admin/tunnels/create` | `{name,protocol,user_id,node_id,local_address,local_port,remote_port,domain_id,idempotency_key}` | `admin:tunnel:view` |
-| `/admin/tunnels/update` | `{id,expected_version,local_address,local_port}` | `admin:tunnel:toggle-status` |
+| `/admin/tunnels/create` | `{name,protocol,user_id,node_id,local_address,local_port,remote_port,domain_id,idempotency_key,bandwidth_limit_mbps,quota_bytes}` | `admin:tunnel:view` |
+| `/admin/tunnels/update` | `{id,expected_version,local_address,local_port,bandwidth_limit_mbps?,quota_bytes?}` | `admin:tunnel:toggle-status` |
 | `/admin/tunnels/toggle` | `{id,expected_version,stopped}` | `admin:tunnel:toggle-status` |
 | `/admin/tunnels/delete` | `{id,expected_version}` | `admin:tunnel:delete` |
 | `/admin/tunnels/export` | 同 list 过滤条件 | `admin:tunnel:export` |
+| `/admin/tunnels/traffic-packages/grant` | `{id\|tunnel_id\|frp_client_proxy_id,package_bytes?,package_id?,note?}` | `admin:tunnel:toggle-status` |
 | `/admin/domains/list` | `{page,page_size,keyword,verify_status,dns_status,sort}` | `admin:domain:view` |
 | `/admin/domains/create` | `{hostname,user_id}` | `admin:domain:create` |
 | `/admin/domains/verify` | `{id}` | `admin:domain:recheck` |
@@ -163,3 +164,36 @@
 - Master 对外地址优先级：请求 `api_url`（`conf.ParseAgentAPIURL` 校验）→ `MASTER_PUBLIC_API_URL` → 请求推导（`X-Forwarded-Proto`/TLS + `X-Forwarded-Host`/`Host`，保留端口；不使用 `MASTER_RPC_HOST`）；回环地址允许但记录提示，实际使用的 `api_url` 会出现在任务 detail/提示中便于排障。
 - `POST /api/v2/admin/nodes/install/status`（`admin:node:view`）按 `task_id` 返回任务状态、消息、最新节点与 6 个步骤状态；未知任务返回 404，任务按创建管理员隔离。
 - 安全说明：MVP 使用 `ssh.InsecureIgnoreHostKey()`，生产需自行确认网络可信或后续接入主机指纹校验；真实 SSH/systemd 安装链路仅能在 Linux 目标节点上验证，当前仓库单测使用可替换 fake SSH 执行器覆盖。
+
+## 9. 隧道带宽限制、出站流量配额与流量包
+
+### 9.1 接口变更（`idl/api_console.proto`、`idl/api_admin.proto`、`idl/api_user.proto`）
+
+- 控制台（`/api/v2/console/*`）：
+  - `CreateConsoleTunnelRequest` 新增 `bandwidth_limit_mbps`（0..1000 Mbps，0 表示不限）与 `quota_bytes`（0 或 1MB..10TB，0 表示不限；创建时 >0 会设置 `quota_cycle_started_at=now`）。
+  - `ConsoleTunnelItem` 新增：`bandwidth_limit_mbps`、`quota_bytes`、`quota_cycle_started_at`、`quota_cycle_ends_at`、`quota_cycle_used_out_bytes`、`package_balance_bytes`、`quota_remaining_bytes`、`quota_blocked`、`quota_blocked_at`、`quota_unlimited`、`stopped`（时间戳均为 Unix 毫秒；`stopped` 仅表示手动停用，实际停止状态为 `stopped || quota_blocked`）。
+  - `POST /api/v2/console/tunnels/traffic-packages/purchase`：请求 `{tunnel_id|frp_client_proxy_id, package_bytes?, package_id?}`，严格校验隧道属于当前用户；支付尚未接入，按方案 A 立即到账（`source=console_purchase`），返回更新后的 `tunnel` 与 `message`（提示支付未接入/直接到账，实际恢复时追加已自动恢复）。
+  - `GET /api/v2/platform/tunnel_plans`（登录可读）：返回 `bandwidth_options`（0/1/2/5/10/20 Mbps）、`quota_options`（0/1/2/5/10/20/50 GB / 30 天）、`package_options`（1/5/10/50 GB，`id=1gb|5gb|10gb|50gb`，含 `bytes/gb/label`）、`quota_cycle_days`、`min_package_bytes`、`max_package_bytes`、`max_bandwidth_mbps` 与 `note`。
+- 管理端（`/api/v2/admin/*`，JSON 响应为 ProtoJSON camelCase）：
+  - `AdminTunnelItem` 新增与控制台同名、字段号 17~27 一致的字段；`CreateAdminTunnelRequest` 新增 `bandwidth_limit_mbps`、`quota_bytes`；`UpdateAdminTunnelRequest` 新增可选 `bandwidth_limit_mbps`、`quota_bytes`（可不传本地地址端口仅更新配额/带宽；0→>0 设置周期起点并清零当期用量）。
+  - `POST /api/v2/admin/tunnels/traffic-packages/grant`（权限沿用 `admin:tunnel:toggle-status`）：请求 `{id|tunnel_id|frp_client_proxy_id, package_bytes?, package_id?, note?}`，立即到账（`source=admin`）、记录流水并返回更新后的 `tunnel` 与 `message`。
+- 流量包预设 1GB/5GB/10GB/50GB（1GB=1073741824 字节）；API 同时接受 1MB..10TB 任意正字节数，流水写入 `tunnel_traffic_packages`（`proxy_id/bytes/source/operator_user_id/note/created_at` 等）。
+
+### 9.2 口径与算法
+
+- 仅计出站流量 `traffic_out`；Master 侧以 `quota_cycle_used_out_bytes` 为权威用量，按 `frp_server_id + user.name` 精准归属到结构化隧道代理，`tunnel_traffic_meters` 保存各 Agent 进程/日期基线以处理重连、重启计数归零与按日历史窗口。
+- 每隧道 30 天滚动周期：周期起点为隧道创建时（配额>0）或管理员首次将 `quota_bytes` 从 0 设为 >0 的时间；到期按 30 天整数倍推进，清零当期用量并刷新基础额度，周期内未用完基础额度不结转。
+- 消耗顺序：每个周期先消耗当期基础额度，超出部分再扣减 `package_balance_bytes`；流量包永久有效、用完为止、可结转下个周期；`quota_bytes=0` 或 `bandwidth_limit_mbps=0` 表示不限。
+- 用尽（`used >= base` 且流量包余额为 0）时置 `quota_blocked=true`、记录 `quota_blocked_at`，实际停止状态 = `stopped || quota_blocked`，递增 `frp_clients.version` 并通知对应 Agent 使该 proxy 停止。流量包到账、新周期开始或配额调整使剩余>0 时清除阻断并恢复；手动 `stopped` 不会因周期重置或购买流量包自动恢复，手动启动只清 `stopped`，若 `quota_blocked` 仍为 true 则继续停用。
+- 带宽限制写入 FRP 代理配置 `transport.bandwidthLimit`：1 Mbps = 1,000,000 bit/s = 125,000 B/s；FRP v1 `BandwidthQuantity` 仅接受 KB/MB（1024B=1KB），故以精确小数 KB 字符串写入（如 1Mbps→`122.0703125KB`、2Mbps→`244.140625KB`）；保留其它 transport 字段与已有 `bandwidthLimitMode`，未设置时默认 `client`；0 时清空。修改带宽/配额/阻断状态递增版本并通知 Agent。
+- 邮件通知：仅在 `quota_blocked` 状态转换时发送一次中文邮件（流量已用尽 / 流量包到账已恢复 / 新周期已开始已恢复 / 配额调整恢复），异步发送、失败只记日志；无邮箱或 SMTP 未配置则跳过并记录日志。邮件主题按 RFC 2047 编码（`Subject: =?UTF-8?q?...?=`），纯 ASCII 主题保持原样，正文为 UTF-8 纯文本并带 `MIME-Version: 1.0`、`Content-Type: text/plain; charset=UTF-8`、`Content-Transfer-Encoding: 8bit`。
+
+### 9.3 配置项（`conf/settings.go`）
+
+- `APP_TRAFFIC_QUOTA_CHECK_INTERVAL_SECONDS`：Master 配额检查 ticker 间隔秒数，默认 `10`。
+- `APP_TRAFFIC_CYCLE_DAYS`：滚动周期天数，默认 `30`。
+- `APP_QUOTA_EMAIL_NOTIFY`：配额用尽/恢复邮件通知开关，默认 `true`。
+
+### 9.4 相关实现文件
+
+`defs/traffic_quota.go`、`models/{frp_client_proxy,tunnel_traffic,db}.go`、`services/trafficquota/`、`services/frpconfig/bandwidth.go`、`services/dao/quota.go`、`services/mailer/mailer.go`、`biz/master/quota/`、`biz/master/console/tunnels_handler.go`、`biz/master/admin/tunnels_handler.go`、`biz/master/platform/tunnel_plans_handler.go`、`biz/master/frp/client/build_frp_client_config_handler.go`、`biz/master/frp/server/report_frp_traffic_rpc_handler.go`、`cmd/frpp/shared/master.go`。

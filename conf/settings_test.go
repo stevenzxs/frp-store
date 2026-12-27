@@ -230,3 +230,36 @@ func TestReleaseAndNodeInstallConfig(t *testing.T) {
 	})
 	require.Error(t, err)
 }
+
+func TestTrafficQuotaConfigDefaultsAndOverrides(t *testing.T) {
+	cfg, err := DecodeConfig(func(string) (string, bool) { return "", false })
+	require.NoError(t, err)
+	require.Equal(t, 10, cfg.App.TrafficQuotaCheckIntervalSeconds)
+	require.Equal(t, 30, cfg.App.TrafficCycleDays)
+	require.True(t, cfg.App.QuotaEmailNotify)
+
+	values := map[string]string{
+		"APP_TRAFFIC_QUOTA_CHECK_INTERVAL_SECONDS": "5",
+		"APP_TRAFFIC_CYCLE_DAYS":                   "30",
+		"APP_QUOTA_EMAIL_NOTIFY":                   "false",
+	}
+	cfg, err = DecodeConfig(func(key string) (string, bool) {
+		value, ok := values[key]
+		return value, ok
+	})
+	require.NoError(t, err)
+	require.Equal(t, 5, cfg.App.TrafficQuotaCheckIntervalSeconds)
+	require.Equal(t, 30, cfg.App.TrafficCycleDays)
+	require.False(t, cfg.App.QuotaEmailNotify)
+
+	_, err = DecodeConfig(func(key string) (string, bool) {
+		if key == "APP_QUOTA_EMAIL_NOTIFY" {
+			return "not-a-bool", true
+		}
+		if key == "APP_TRAFFIC_CYCLE_DAYS" {
+			return "not-a-number", true
+		}
+		return "", false
+	})
+	require.Error(t, err)
+}

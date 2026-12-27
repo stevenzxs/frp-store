@@ -23,6 +23,8 @@ import {
   ListConsoleDomainsResponse,
   ListConsoleTunnelsRequest,
   ListConsoleTunnelsResponse,
+  PurchaseConsoleTrafficPackageRequest,
+  PurchaseConsoleTrafficPackageResponse,
   RevokeConsoleDeviceRequest,
   RevokeConsoleDeviceResponse,
   SetConsoleTunnelStoppedRequest,
@@ -158,6 +160,8 @@ export type CreateConsoleTunnelPayload = {
   localPort: number
   remotePort?: number
   domainId?: string
+  bandwidthLimitMbps?: number
+  quotaBytes?: bigint | number
   idempotencyKey: string
 }
 
@@ -180,9 +184,44 @@ export function createConsoleTunnel(
       remotePort: input.remotePort ?? 0,
       domainId: input.domainId ?? "",
       idempotencyKey: input.idempotencyKey,
+      bandwidthLimitMbps: input.bandwidthLimitMbps ?? 0,
+      quotaBytes: toBigInt(input.quotaBytes),
     },
     options
   )
+}
+
+export type PurchaseConsoleTrafficPackagePayload = {
+  tunnelId?: string
+  frpClientProxyId?: string
+  packageId?: string
+  packageBytes?: bigint | number
+}
+
+export function purchaseConsoleTrafficPackage(
+  input: PurchaseConsoleTrafficPackagePayload,
+  options?: RequestOptions
+) {
+  return request(
+    "/api/v2/console/tunnels/traffic-packages/purchase",
+    "POST",
+    PurchaseConsoleTrafficPackageRequest,
+    PurchaseConsoleTrafficPackageResponse,
+    {
+      tunnelId: input.tunnelId ?? "",
+      frpClientProxyId: input.frpClientProxyId ?? "",
+      packageId: input.packageId ?? "",
+      packageBytes: toBigInt(input.packageBytes),
+    },
+    options
+  )
+}
+
+export function toBigInt(value: bigint | number | undefined): bigint {
+  if (typeof value === "bigint") return value
+  if (typeof value === "number" && Number.isFinite(value) && value > 0)
+    return BigInt(Math.trunc(value))
+  return 0n
 }
 
 export function updateConsoleTunnelTarget(

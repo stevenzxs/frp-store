@@ -1519,6 +1519,7 @@
         "device": "Local Device",
         "publicUrl": "Public URL",
         "target": "Local Target",
+        "traffic": "Traffic & Bandwidth",
         "id": "ID",
         "actions": "Actions"
       },
@@ -1589,6 +1590,10 @@
       "addDomain": "Add a custom domain (keeps this draft)",
       "advanced": "Advanced Options",
       "advancedHint": "Bandwidth · Connection pool · Metadata",
+      "trafficSection": "4. Traffic & Bandwidth",
+      "bandwidthLabel": "Bandwidth Limit",
+      "quotaLabel": "Traffic Quota",
+      "trafficHint": "Bandwidth 0 means unlimited; traffic counts outbound bytes over a rolling {{days}}-day cycle from creation, 0 means unlimited; the tunnel stops automatically when exhausted and can continue with a traffic package.",
       "summary": "Summary",
       "internetUser": "Internet Client",
       "prechecks": "Pre-flight Checks",
@@ -1603,6 +1608,8 @@
       "keyTarget": "Local Target",
       "keyDispatch": "Delivery",
       "dispatchAsync": "Applied asynchronously",
+      "keyBandwidth": "Bandwidth Limit",
+      "keyQuota": "Traffic Quota",
       "submit": "Create",
       "listenForwardPort": "Listen {{port}} · Forward {{protocol}} to local device",
       "protocolHint": "TCP / UDP expose a public port; HTTP / HTTPS forward a verified custom domain to your local web service.",
@@ -1618,7 +1625,9 @@
       "addressInvalid": "Enter a valid IP or hostname (no scheme or path)",
       "portInvalid": "Port must be an integer from 1 to 65535",
       "domainRequired": "HTTP / HTTPS tunnels require a verified domain",
-      "domainUnverified": "The selected domain is not verified yet"
+      "domainUnverified": "The selected domain is not verified yet",
+      "bandwidthInvalid": "Invalid bandwidth limit",
+      "quotaInvalid": "Invalid traffic quota"
     },
     "domains": {
       "title": "Domains",
@@ -2376,13 +2385,16 @@
       "actions": {
         "copyAddress": "Copy Address",
         "disable": "Disable",
-        "enable": "Enable"
+        "edit": "Edit Tunnel",
+        "enable": "Enable",
+        "grant": "Grant Traffic Package"
       },
       "columns": {
         "localTarget": "Local Target",
         "name": "Name",
         "owner": "Owner",
         "publicEntry": "Public Entry",
+        "quota": "Bandwidth & Traffic",
         "status": "Status",
         "updatedAt": "Updated At"
       },
@@ -2402,6 +2414,8 @@
       "enableDescription": "Enable Description",
       "enableTitle": "Enable Title {{name}}",
       "enabled": "Enabled",
+      "editTitle": "Edit tunnel \"{{name}}\"",
+      "editDescription": "Update the local target, bandwidth limit or per-cycle traffic quota",
       "fields": {
         "domain": "Domain",
         "id": "Id",
@@ -2424,6 +2438,7 @@
         "status": "Status"
       },
       "searchPlaceholder": "Search Placeholder",
+      "updated": "Tunnel updated",
       "updatedAt": "Updated At {{time}}"
     },
     "users": {
@@ -2489,5 +2504,50 @@
       "searchPlaceholder": "Search Placeholder",
       "updated": "Updated"
     }
+  },
+  "quota": {
+    "bandwidthLimit": "Bandwidth limit",
+    "bandwidthValue": "{{mbps}} Mbps",
+    "blockedAndStoppedStatus": "Stopped automatically after traffic exhaustion (also manually stopped)",
+    "blockedStartHint": "Traffic is exhausted for this cycle. Buy a traffic package or wait for the cycle reset.",
+    "blockedStatus": "Stopped after traffic exhaustion",
+    "cycle": "Quota cycle",
+    "cycleRange": "{{start}} to {{end}}",
+    "cycleResetAt": "Resets {{time}}",
+    "editQuotaHint": "Changing the base quota from 0 to a positive value starts a new quota cycle at save time.",
+    "grantDescription": "The package is credited immediately. A tunnel auto-stopped for exhausted traffic recovers automatically unless it was manually stopped.",
+    "grantNote": "Note (optional)",
+    "grantNotePlaceholder": "e.g. support compensation, promotion",
+    "grantSelect": "Select a traffic package",
+    "grantSubmit": "Grant package",
+    "grantSuccess": "Traffic package granted",
+    "grantTitle": "Grant traffic package \"{{name}}\"",
+    "manualStopped": "Manually stopped",
+    "nextReset": "Next reset",
+    "normalStatus": "Normal",
+    "packageBalance": "Package balance",
+    "packageOptionLabel": "Traffic package {{value}}",
+    "progressLabel": "Used outbound {{used}}, remaining {{remaining}}",
+    "purchase": "Buy traffic package",
+    "purchaseDescription": "Online payment is not connected yet; the package is credited immediately after confirmation. Credit and recovery trigger email notifications.",
+    "purchaseNoOptions": "No traffic packages available",
+    "purchasePending": "Crediting…",
+    "purchaseSelect": "Select a traffic package",
+    "purchaseSubmit": "Confirm purchase",
+    "purchaseSuccess": "Traffic package credited",
+    "purchaseTitle": "Buy traffic package \"{{name}}\"",
+    "quotaBlockedBadge": "Traffic exhausted",
+    "quotaBlockedManualHint": "The tunnel is also manually stopped; you still need to enable it after buying a package.",
+    "quotaBlockedResetHint": "Next cycle reset: {{time}}. Buying a traffic package restores it immediately.",
+    "quotaBlockedTitle": "Traffic for this cycle is exhausted; the tunnel was automatically stopped",
+    "quotaLimit": "Traffic quota",
+    "quotaPerCycle": "{{value}} every {{days}} days",
+    "quotaTitle": "Traffic & Bandwidth",
+    "remaining": "Remaining",
+    "startBlocked": "Enable (traffic exhausted)",
+    "status": "Quota status",
+    "unlimitedBandwidth": "Unlimited",
+    "unlimitedTraffic": "Unlimited traffic",
+    "usedOut": "Outbound used this cycle"
   }
 }

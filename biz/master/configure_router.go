@@ -173,6 +173,7 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 		adminRouter.POST("/tunnels/toggle", app.WrapperAdmin(appInstance, adminHandler.ToggleAdminTunnel))
 		adminRouter.POST("/tunnels/delete", app.WrapperAdmin(appInstance, adminHandler.DeleteAdminTunnel))
 		adminRouter.POST("/tunnels/export", app.WrapperAdmin(appInstance, adminHandler.ExportAdminTunnels))
+		adminRouter.POST("/tunnels/traffic-packages/grant", app.WrapperAdmin(appInstance, adminHandler.GrantAdminTrafficPackage))
 
 		adminRouter.POST("/domains/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminDomains))
 		adminRouter.POST("/domains/create", app.WrapperAdmin(appInstance, adminHandler.CreateAdminDomain))
@@ -226,6 +227,7 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 		tunnelConsoleRouter.POST("/stop", app.Wrapper(appInstance, consoleHandler.SetConsoleTunnelStopped))
 		tunnelConsoleRouter.POST("/start", app.Wrapper(appInstance, consoleHandler.SetConsoleTunnelStopped))
 		tunnelConsoleRouter.POST("/delete", app.Wrapper(appInstance, consoleHandler.DeleteConsoleTunnel))
+		tunnelConsoleRouter.POST("/traffic-packages/purchase", app.Wrapper(appInstance, consoleHandler.PurchaseConsoleTrafficPackage))
 	}
 	domainConsoleRouter := v2.Group("/console/domains")
 	{
@@ -241,6 +243,7 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 		platformRouter.GET("/overview", platform.GetOverview(appInstance))
 		platformRouter.GET("/overview/traffic", platform.GetOverviewTraffic(appInstance))
 		platformRouter.GET("/public-nodes", app.Wrapper(appInstance, platform.GetPublicNodesHandler))
+		platformRouter.GET("/tunnel_plans", app.Wrapper(appInstance, platform.GetTunnelPlansHandler))
 		platformRouter.GET("/runtime-config", middleware.AuthAdmin, platform.GetRuntimeConfig(appInstance))
 		platformRouter.PUT("/runtime-config", middleware.AuthAdmin, platform.UpdateRuntimeConfig(appInstance))
 	}

@@ -16,25 +16,40 @@ import (
 
 // FRPClientProxy 描述 FRPClient 的一个 Proxy 配置。
 type FRPClientProxy struct {
-	FRPClientProxyID      string                                   `gorm:"column:frp_client_proxy_id;type:varchar(36);primaryKey"`
-	TenantID              int                                      `gorm:"not null;uniqueIndex:idx_frp_client_proxy_name;uniqueIndex:idx_frp_client_worker_ingress;uniqueIndex:idx_frp_proxy_console_idempotency"`
-	FRPClientID           string                                   `gorm:"column:frp_client_id;type:varchar(36);not null;index;uniqueIndex:idx_frp_client_proxy_name;uniqueIndex:idx_frp_client_worker_ingress"`
-	WorkerID              *string                                  `gorm:"type:varchar(255);index;uniqueIndex:idx_frp_client_worker_ingress"`
-	WorkerTarget          *Worker                                  `gorm:"-"`
-	Name                  string                                   `gorm:"type:varchar(255);not null;uniqueIndex:idx_frp_client_proxy_name"`
-	PublicURL             string                                   `gorm:"type:text"`
-	Stopped               bool                                     `gorm:"not null;default:false"`
-	ProxyType             string                                   `gorm:"type:varchar(16);not null"`
-	TypedConfig           datatypes.JSONType[FRPClientProxyConfig] `gorm:"type:text;not null"`
-	RawConfig             []byte
-	ConfigFormat          pb.FRPConfigFormat
-	ConsoleManaged        bool    `gorm:"not null;default:false"`
-	ConsoleIdempotencyKey *string `gorm:"type:varchar(64);uniqueIndex:idx_frp_proxy_console_idempotency"`
-	CreatedAt             time.Time
-	UpdatedAt             time.Time
+	FRPClientProxyID       string                                   `gorm:"column:frp_client_proxy_id;type:varchar(36);primaryKey"`
+	TenantID               int                                      `gorm:"not null;uniqueIndex:idx_frp_client_proxy_name;uniqueIndex:idx_frp_client_worker_ingress;uniqueIndex:idx_frp_proxy_console_idempotency"`
+	FRPClientID            string                                   `gorm:"column:frp_client_id;type:varchar(36);not null;index;uniqueIndex:idx_frp_client_proxy_name;uniqueIndex:idx_frp_client_worker_ingress"`
+	WorkerID               *string                                  `gorm:"type:varchar(255);index;uniqueIndex:idx_frp_client_worker_ingress"`
+	WorkerTarget           *Worker                                  `gorm:"-"`
+	Name                   string                                   `gorm:"type:varchar(255);not null;uniqueIndex:idx_frp_client_proxy_name"`
+	PublicURL              string                                   `gorm:"type:text"`
+	Stopped                bool                                     `gorm:"not null;default:false"`
+	ProxyType              string                                   `gorm:"type:varchar(16);not null"`
+	TypedConfig            datatypes.JSONType[FRPClientProxyConfig] `gorm:"type:text;not null"`
+	RawConfig              []byte
+	ConfigFormat           pb.FRPConfigFormat
+	ConsoleManaged         bool    `gorm:"not null;default:false"`
+	ConsoleIdempotencyKey  *string `gorm:"type:varchar(64);uniqueIndex:idx_frp_proxy_console_idempotency"`
+	BandwidthLimitMbps     int     `gorm:"not null;default:0"`
+	BaseQuotaBytes         int64   `gorm:"not null;default:0"`
+	QuotaCycleStartedAt    *time.Time
+	QuotaCycleUsedOutBytes int64 `gorm:"not null;default:0"`
+	PackageBalanceBytes    int64 `gorm:"not null;default:0"`
+	QuotaBlocked           bool  `gorm:"not null;default:false"`
+	QuotaBlockedAt         *time.Time
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
 }
 
 func (*FRPClientProxy) TableName() string { return "frp_client_proxies" }
+
+// EffectiveStopped 返回实际下发给 Agent 的停止状态：手动停用或配额用尽均视为停止。
+func (p *FRPClientProxy) EffectiveStopped() bool {
+	if p == nil {
+		return false
+	}
+	return p.Stopped || p.QuotaBlocked
+}
 
 func (p *FRPClientProxy) ToPB() (*pb.FRPClientProxyInfo, error) {
 	var workerSocketAddress *string

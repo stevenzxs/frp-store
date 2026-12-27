@@ -9,10 +9,13 @@ import (
 
 	"github.com/VaalaCat/frp-panel/biz/master/console"
 	"github.com/VaalaCat/frp-panel/biz/master/frp/client/proxy"
+	bizquota "github.com/VaalaCat/frp-panel/biz/master/quota"
+	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/models"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/dao"
+	"github.com/VaalaCat/frp-panel/services/trafficquota"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
@@ -77,22 +80,33 @@ func tunnelViewFromRecord(ctx *app.Context, record *dao.ConsoleTunnelRecord, use
 		publicEntry = ":" + strconv.Itoa(int(item.RemotePort))
 	}
 	adminItem := &pb.AdminTunnelItem{
-		Id:           item.Id,
-		Name:         item.Name,
-		Protocol:     item.Protocol,
-		Status:       adminTunnelStatus(item.StatusKind),
-		UserId:       int64(userID),
-		UserName:     userName,
-		NodeId:       item.NodeId,
-		NodeName:     item.NodeName,
-		PublicEntry:  publicEntry,
-		LocalAddress: item.LocalAddress,
-		LocalPort:    item.LocalPort,
-		RemotePort:   item.RemotePort,
-		PublicUrl:    item.PublicUrl,
-		Version:      item.Version,
-		CreatedAt:    item.CreatedAt,
-		UpdatedAt:    item.UpdatedAt,
+		Id:                     item.Id,
+		Name:                   item.Name,
+		Protocol:               item.Protocol,
+		Status:                 adminTunnelStatus(item.StatusKind),
+		UserId:                 int64(userID),
+		UserName:               userName,
+		NodeId:                 item.NodeId,
+		NodeName:               item.NodeName,
+		PublicEntry:            publicEntry,
+		LocalAddress:           item.LocalAddress,
+		LocalPort:              item.LocalPort,
+		RemotePort:             item.RemotePort,
+		PublicUrl:              item.PublicUrl,
+		Version:                item.Version,
+		CreatedAt:              item.CreatedAt,
+		UpdatedAt:              item.UpdatedAt,
+		BandwidthLimitMbps:     item.BandwidthLimitMbps,
+		QuotaBytes:             item.QuotaBytes,
+		QuotaCycleStartedAt:    item.QuotaCycleStartedAt,
+		QuotaCycleEndsAt:       item.QuotaCycleEndsAt,
+		QuotaCycleUsedOutBytes: item.QuotaCycleUsedOutBytes,
+		PackageBalanceBytes:    item.PackageBalanceBytes,
+		QuotaRemainingBytes:    item.QuotaRemainingBytes,
+		QuotaBlocked:           item.QuotaBlocked,
+		QuotaBlockedAt:         item.QuotaBlockedAt,
+		QuotaUnlimited:         item.QuotaUnlimited,
+		Stopped:                item.Stopped,
 	}
 	return &adminTunnelView{Item: adminItem, UserName: userName, Email: email}, nil
 }
@@ -246,15 +260,17 @@ func CreateAdminTunnel(ctx *app.Context, req *pb.CreateAdminTunnelRequest) (*pb.
 		return nil, err
 	}
 	consoleReq := &pb.CreateConsoleTunnelRequest{
-		Name:           req.GetName(),
-		Protocol:       req.GetProtocol(),
-		DeviceId:       agent.AgentID,
-		NodeId:         req.GetNodeId(),
-		LocalAddress:   req.GetLocalAddress(),
-		LocalPort:      req.GetLocalPort(),
-		RemotePort:     req.GetRemotePort(),
-		IdempotencyKey: req.GetIdempotencyKey(),
-		DomainId:       req.GetDomainId(),
+		Name:               req.GetName(),
+		Protocol:           req.GetProtocol(),
+		DeviceId:           agent.AgentID,
+		NodeId:             req.GetNodeId(),
+		LocalAddress:       req.GetLocalAddress(),
+		LocalPort:          req.GetLocalPort(),
+		RemotePort:         req.GetRemotePort(),
+		IdempotencyKey:     req.GetIdempotencyKey(),
+		DomainId:           req.GetDomainId(),
+		BandwidthLimitMbps: req.GetBandwidthLimitMbps(),
+		QuotaBytes:         req.GetQuotaBytes(),
 	}
 	created, err := console.CreateConsoleTunnelForUser(ctx, target, consoleReq)
 	if err != nil {
@@ -294,20 +310,96 @@ func UpdateAdminTunnel(ctx *app.Context, req *pb.UpdateAdminTunnelRequest) (*pb.
 	if err != nil {
 		return nil, err
 	}
+	hasLocal := strings.TrimSpace(req.GetLocalAddress()) != "" || req.GetLocalPort() != 0
+	hasLimits := req.BandwidthLimitMbps != nil || req.QuotaBytes != nil
+	if !hasLocal && !hasLimits {
+		return nil, invalidErr("no tunnel fields to update")
+	}
+	if hasLocal && (strings.TrimSpace(req.GetLocalAddress()) == "" || req.GetLocalPort() < 1 || req.GetLocalPort() > 65535) {
+		return nil, invalidErr("invalid local target")
+	}
+	var bandwidthLimit *int
+	var quotaBytes *int64
+	if req.BandwidthLimitMbps != nil {
+		if err := defs.ValidateBandwidthLimitMbps(req.GetBandwidthLimitMbps()); err != nil {
+			return nil, invalidErr(err.Error())
+		}
+		value := int(req.GetBandwidthLimitMbps())
+		bandwidthLimit = &value
+	}
+	if req.QuotaBytes != nil {
+		if err := defs.ValidateTrafficQuotaBytes(req.GetQuotaBytes()); err != nil {
+			return nil, invalidErr(err.Error())
+		}
+		value := req.GetQuotaBytes()
+		quotaBytes = &value
+	}
 	version := req.GetExpectedVersion()
 	if version == 0 {
 		version = record.Client.Version
 	}
-	result, err := dao.NewMutation(ctx).UpdateConsoleTunnelTarget(target, req.GetId(), version, req.GetLocalAddress(), int(req.GetLocalPort()))
-	if err != nil {
-		return nil, err
+	currentVersion := version
+	if hasLocal {
+		result, err := dao.NewMutation(ctx).UpdateConsoleTunnelTarget(target, req.GetId(), currentVersion, req.GetLocalAddress(), int(req.GetLocalPort()))
+		if err != nil {
+			return nil, err
+		}
+		proxy.NotifyFRPServiceChanges(ctx, result.Changes)
+		currentVersion = result.Client.Version
 	}
-	proxy.NotifyFRPServiceChanges(ctx, result.Changes)
+	if hasLimits {
+		if _, err := bizquota.UpdateTunnelLimits(ctx, record.Client.TenantID, req.GetId(), currentVersion, bandwidthLimit, quotaBytes); err != nil {
+			return nil, err
+		}
+	}
 	item, err := reloadAdminTunnel(ctx, adminUser, req.GetId())
 	if err != nil {
 		return nil, err
 	}
 	return &pb.UpdateAdminTunnelResponse{Status: okStatus(), Tunnel: item}, nil
+}
+
+// GrantAdminTrafficPackage 管理员为指定隧道发放流量包，立即到账并支持阻断后自动恢复。
+func GrantAdminTrafficPackage(ctx *app.Context, req *pb.GrantAdminTrafficPackageRequest) (*pb.GrantAdminTrafficPackageResponse, error) {
+	adminUser := currentUser(ctx)
+	if adminUser == nil {
+		return nil, forbiddenErr("permission denied")
+	}
+	tunnelID := strings.TrimSpace(req.GetId())
+	if tunnelID == "" {
+		tunnelID = strings.TrimSpace(req.GetTunnelId())
+	}
+	if tunnelID == "" {
+		tunnelID = strings.TrimSpace(req.GetFrpClientProxyId())
+	}
+	if tunnelID == "" {
+		return nil, invalidErr("tunnel id is required")
+	}
+	record, _, err := resolveTunnelTargetUser(ctx, adminUser, tunnelID)
+	if err != nil {
+		return nil, err
+	}
+	packageBytes, err := defs.ResolveTrafficPackageBytes(req.GetPackageId(), req.GetPackageBytes())
+	if err != nil {
+		return nil, invalidErr(err.Error())
+	}
+	result, err := bizquota.GrantTrafficPackage(ctx, record.Client.TenantID, tunnelID, packageBytes, defs.TrafficPackageSourceAdmin, adminUser.GetUserID(), strings.TrimSpace(req.GetNote()))
+	if err != nil {
+		return nil, err
+	}
+	item, err := reloadAdminTunnel(ctx, adminUser, tunnelID)
+	if err != nil {
+		return nil, err
+	}
+	message := "流量包已发放并到账"
+	if result != nil {
+		for _, transition := range result.Transitions {
+			if transition.Kind == trafficquota.TransitionRecoveredPackage && !transition.ManuallyStopped {
+				message += "，隧道已自动恢复"
+			}
+		}
+	}
+	return &pb.GrantAdminTrafficPackageResponse{Status: okStatus(), Tunnel: item, Message: message}, nil
 }
 
 // ToggleAdminTunnel 启停隧道。

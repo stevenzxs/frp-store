@@ -26,6 +26,7 @@ import {
   getAdminSettings,
   getRoleButtonPermissions,
   getRoleMenuPermissions,
+  grantAdminTrafficPackage,
   installAdminNode,
   listAdminDomains,
   listAdminMenus,
@@ -56,6 +57,7 @@ import {
   type AdminTunnelListParams,
   type AdminUserListParams,
 } from "../api/admin"
+import { usePageVisible } from "./visibility"
 
 export const adminKeys = {
   all: ["admin"] as const,
@@ -215,7 +217,11 @@ export function useAdminNodeInstallStatus(taskId: string, enabled = true) {
 }
 
 export function useAdminTunnels(params: AdminTunnelListParams) {
-  return useQuery(adminTunnelsOptions(params))
+  const visible = usePageVisible()
+  return useQuery({
+    ...adminTunnelsOptions(params),
+    refetchInterval: visible ? 15_000 : false,
+  })
 }
 
 export function useAdminDomains(params: AdminDomainListParams) {
@@ -298,6 +304,7 @@ export function useAdminTunnelMutations() {
   return {
     create: useAdminInvalidatingMutation(createAdminTunnel),
     update: useAdminInvalidatingMutation(updateAdminTunnel),
+    grant: useAdminInvalidatingMutation(grantAdminTrafficPackage),
     toggle: useAdminInvalidatingMutation(
       ({ id, stopped }: { id: string; stopped: boolean }) =>
         setAdminTunnelStopped(id, stopped)

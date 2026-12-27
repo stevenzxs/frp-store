@@ -21,12 +21,14 @@ import {
   listConsoleDevices,
   listConsoleDomains,
   listConsoleTunnels,
+  purchaseConsoleTrafficPackage,
   revokeConsoleDevice,
   setConsoleTunnelStopped,
   updateConsoleTunnelTarget,
   verifyConsoleDomain,
   type CreateConsoleTunnelPayload,
   type ListConsoleTunnelsParams,
+  type PurchaseConsoleTrafficPackagePayload,
 } from "../api/console"
 import type {
   ConsoleDeviceItem,
@@ -79,6 +81,17 @@ export function mapConsoleTunnel(item: ConsoleTunnelItem): ConsoleTunnel {
       ? Number(item.runningVersion)
       : undefined,
     changePending: false,
+    bandwidthLimitMbps: item.bandwidthLimitMbps ?? 0,
+    quotaBytes: Number(item.quotaBytes ?? 0n),
+    quotaCycleStartedAt: Number(item.quotaCycleStartedAt ?? 0n),
+    quotaCycleEndsAt: Number(item.quotaCycleEndsAt ?? 0n),
+    quotaCycleUsedOutBytes: Number(item.quotaCycleUsedOutBytes ?? 0n),
+    packageBalanceBytes: Number(item.packageBalanceBytes ?? 0n),
+    quotaRemainingBytes: Number(item.quotaRemainingBytes ?? 0n),
+    quotaBlocked: item.quotaBlocked ?? false,
+    quotaBlockedAt: Number(item.quotaBlockedAt ?? 0n),
+    quotaUnlimited: item.quotaUnlimited ?? (item.quotaBytes ?? 0n) <= 0n,
+    stopped: item.stopped ?? false,
     createdAt: item.createdAt
       ? new Date(Number(item.createdAt)).toISOString()
       : "",
@@ -301,6 +314,20 @@ export function useDeleteTunnel() {
   return useConsoleInvalidatingMutation(
     ({ id, expectedVersion }: { id: string; expectedVersion: number }) =>
       deleteConsoleTunnel(id, BigInt(expectedVersion))
+  )
+}
+
+export function usePurchaseTrafficPackage() {
+  return useConsoleInvalidatingMutation(
+    async (input: PurchaseConsoleTrafficPackagePayload) => {
+      const response = await purchaseConsoleTrafficPackage(input)
+      return {
+        tunnel: response.tunnel
+          ? mapConsoleTunnel(response.tunnel)
+          : undefined,
+        message: response.message,
+      }
+    }
   )
 }
 

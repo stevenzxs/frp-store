@@ -31,6 +31,10 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TunnelDeleteDialog } from "@/components/console/tunnel-delete-dialog"
+import {
+  TunnelQuotaCell,
+  TunnelTrafficPackageDialog,
+} from "@/components/console/tunnel-traffic"
 import { getConsoleTunnelStatus } from "@/lib/console/status"
 import {
   useConsoleDevices,
@@ -48,6 +52,8 @@ import type {
 } from "@/lib/console/types"
 import { notifyFailure, notifySuccess } from "@/lib/notify"
 import { protocolLabels } from "@/lib/console/draft"
+import { useTunnelPlans } from "@/lib/query/platform"
+import { quotaCycleDays } from "@/lib/traffic-quota"
 
 export function ConsoleTunnelListPage() {
   const { t } = useTranslation()
@@ -72,12 +78,15 @@ export function ConsoleTunnelListPage() {
   })
   const nodesQuery = useConsoleNodes()
   const devicesQuery = useConsoleDevices()
+  const plansQuery = useTunnelPlans()
+  const cycleDays = quotaCycleDays(plansQuery.data)
   const stopMutation = useSetTunnelStopped()
   const deleteMutation = useDeleteTunnel()
 
   const [stopTarget, setStopTarget] = useState<ConsoleTunnel>()
   const [stopError, setStopError] = useState<unknown>()
   const [deleteTarget, setDeleteTarget] = useState<ConsoleTunnel>()
+  const [purchaseTarget, setPurchaseTarget] = useState<ConsoleTunnel>()
 
   const rows = tunnelsQuery.data?.rows ?? []
   const total = tunnelsQuery.data?.total ?? 0
@@ -153,11 +162,32 @@ export function ConsoleTunnelListPage() {
       header: t("console.tunnels.columns.status"),
       cell: (row) => (
         <div className="flex min-w-0 flex-col gap-0.5">
-          <ResourceStatusBadge status={getConsoleTunnelStatus(row)} />
-          {row.statusNoteKey && (
+          <ResourceStatusBadge
+            status={getConsoleTunnelStatus({
+              statusKind: row.statusKind,
+              quotaBlocked: row.quotaBlocked,
+            })}
+          />
+          {row.quotaBlocked ? (
+            <span className="text-ui color-destructive">
+              {t("quota.quotaBlockedTitle")}
+            </span>
+          ) : row.statusNoteKey ? (
             <span className="text-ui color-muted">{t(row.statusNoteKey)}</span>
+          ) : null}
+          {row.stopped && (
+            <span className="text-ui color-muted">
+              {t("quota.manualStopped")}
+            </span>
           )}
         </div>
+      ),
+    },
+    {
+      id: "traffic",
+      header: t("console.tunnels.columns.traffic"),
+      cell: (row) => (
+        <TunnelQuotaCell tunnel={row} cycleDays={cycleDays} />
       ),
     },
     {
@@ -197,11 +227,16 @@ export function ConsoleTunnelListPage() {
       id: "actions",
       header: t("console.tunnels.columns.actions"),
       cell: (row) => {
-        const stopped = row.statusKind === "stopped"
+        const stopped =
+          row.stopped || (row.statusKind === "stopped" && !row.quotaBlocked)
+        const startBlocked = stopped && row.quotaBlocked
         return (
           <DataTableActions label={row.name}>
             <DropdownMenuItem
+              disabled={startBlocked}
+              title={startBlocked ? t("quota.blockedStartHint") : undefined}
               onClick={() => {
+                if (startBlocked) return
                 if (stopped) {
                   stopMutation.mutate(
                     {
@@ -218,7 +253,17 @@ export function ConsoleTunnelListPage() {
                 } else setStopTarget(row)
               }}
             >
-              {stopped ? t("console.actions.start") : t("console.actions.stop")}
+              {stopped
+                ? startBlocked
+                  ? t("quota.startBlocked")
+                  : t("console.actions.start")
+                : t("console.actions.stop")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={row.quotaBlocked ? "font-medium text-primary" : undefined}
+              onClick={() => setPurchaseTarget(row)}
+            >
+              {t("quota.purchase")}
             </DropdownMenuItem>
             <DropdownMenuItem render={<Link to={detailPath(row)} />}>
               {t("console.tunnels.viewDetail")}
@@ -588,6 +633,16 @@ export function ConsoleTunnelListPage() {
           setDeleteTarget(undefined)
         }}
       />
+      {purchaseTarget && (
+        <TunnelTrafficPackageDialog
+          key={purchaseTarget.id}
+          tunnel={purchaseTarget}
+          open
+          onOpenChange={(open) => {
+            if (!open) setPurchaseTarget(undefined)
+          }}
+        />
+      )}
     </PageLayout>
   )
 }

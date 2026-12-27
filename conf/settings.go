@@ -50,20 +50,23 @@ type AgentWorkerConfig struct {
 type Config struct {
 	Agent AgentConfig `env-prefix:"AGENT_"`
 	App   struct {
-		UseGvisorNet                  bool   `env:"USE_GVISOR_NET" env-default:"false" env-description:"use gvisor netstack for TUN device"`
-		GlobalSecret                  string `env:"GLOBAL_SECRET" env-default:"frp-panel" env-description:"global secret, used in manager gen secret, keep it safe"`
-		CookieAge                     int    `env:"COOKIE_AGE" env-default:"86400" env-description:"cookie age in second, default is 1 day"`
-		CookieName                    string `env:"COOKIE_NAME" env-default:"frpp-v02-cookie" env-description:"cookie name"`
-		CookiePath                    string `env:"COOKIE_PATH" env-default:"/" env-description:"cookie path"`
-		CookieDomain                  string `env:"COOKIE_DOMAIN" env-default:"" env-description:"cookie domain"`
-		CookieSecure                  bool   `env:"COOKIE_SECURE" env-default:"false" env-description:"cookie secure"`
-		CookieHTTPOnly                bool   `env:"COOKIE_HTTP_ONLY" env-default:"true" env-description:"cookie http only"`
-		EnableRegister                bool   `env:"ENABLE_REGISTER" env-default:"true" env-description:"enable register, set false to only allow the first admin to register"`
-		RequireEmailCodeForFirstAdmin bool   `env:"REQUIRE_EMAIL_CODE_FOR_FIRST_ADMIN" env-default:"false" env-description:"require email code when initializing the first admin"`
-		GithubProxyUrl                string `env:"GITHUB_PROXY_URL" env-default:"https://ghfast.top/" env-description:"github proxy url"`
-		ReleaseRepo                   string `env:"RELEASE_REPO" env-default:"stevenzxs/frp-store" env-description:"github repository (owner/name) hosting release assets"`
-		DockerImage                   string `env:"DOCKER_IMAGE" env-default:"ghcr.io/stevenzxs/frp-store" env-description:"container image repository hosting master and agent"`
-		ReleaseProbe                  bool   `env:"RELEASE_PROBE" env-default:"true" env-description:"probe github release assets before reporting availability"`
+		UseGvisorNet                     bool   `env:"USE_GVISOR_NET" env-default:"false" env-description:"use gvisor netstack for TUN device"`
+		GlobalSecret                     string `env:"GLOBAL_SECRET" env-default:"frp-panel" env-description:"global secret, used in manager gen secret, keep it safe"`
+		CookieAge                        int    `env:"COOKIE_AGE" env-default:"86400" env-description:"cookie age in second, default is 1 day"`
+		CookieName                       string `env:"COOKIE_NAME" env-default:"frpp-v02-cookie" env-description:"cookie name"`
+		CookiePath                       string `env:"COOKIE_PATH" env-default:"/" env-description:"cookie path"`
+		CookieDomain                     string `env:"COOKIE_DOMAIN" env-default:"" env-description:"cookie domain"`
+		CookieSecure                     bool   `env:"COOKIE_SECURE" env-default:"false" env-description:"cookie secure"`
+		CookieHTTPOnly                   bool   `env:"COOKIE_HTTP_ONLY" env-default:"true" env-description:"cookie http only"`
+		EnableRegister                   bool   `env:"ENABLE_REGISTER" env-default:"true" env-description:"enable register, set false to only allow the first admin to register"`
+		RequireEmailCodeForFirstAdmin    bool   `env:"REQUIRE_EMAIL_CODE_FOR_FIRST_ADMIN" env-default:"false" env-description:"require email code when initializing the first admin"`
+		GithubProxyUrl                   string `env:"GITHUB_PROXY_URL" env-default:"https://ghfast.top/" env-description:"github proxy url"`
+		ReleaseRepo                      string `env:"RELEASE_REPO" env-default:"stevenzxs/frp-store" env-description:"github repository (owner/name) hosting release assets"`
+		DockerImage                      string `env:"DOCKER_IMAGE" env-default:"ghcr.io/stevenzxs/frp-store" env-description:"container image repository hosting master and agent"`
+		ReleaseProbe                     bool   `env:"RELEASE_PROBE" env-default:"true" env-description:"probe github release assets before reporting availability"`
+		TrafficQuotaCheckIntervalSeconds int    `env:"TRAFFIC_QUOTA_CHECK_INTERVAL_SECONDS" env-default:"10" env-description:"interval in seconds for scanning tunnel traffic quota cycles and exhaustion"`
+		TrafficCycleDays                 int    `env:"TRAFFIC_CYCLE_DAYS" env-default:"30" env-description:"rolling traffic quota cycle length in days"`
+		QuotaEmailNotify                 bool   `env:"QUOTA_EMAIL_NOTIFY" env-default:"true" env-description:"send email notifications when a tunnel is blocked or recovered by traffic quota"`
 	} `env-prefix:"APP_"`
 	Master struct {
 		APIPort      int    `env:"API_PORT" env-default:"9881" env-description:"master api port"`

@@ -1514,6 +1514,7 @@
         "device": "本地裝置",
         "publicUrl": "公網訪問",
         "target": "內網目標",
+        "traffic": "流量與頻寬",
         "id": "ID",
         "actions": "操作"
       },
@@ -1584,6 +1585,10 @@
       "addDomain": "前往新增自有網域（保留目前表單草稿）",
       "advanced": "進階設定（可選）",
       "advancedHint": "頻寬限制 · 連線池 · 中繼資料",
+      "trafficSection": "4. 流量與頻寬",
+      "bandwidthLabel": "頻寬上限",
+      "quotaLabel": "流量方案",
+      "trafficHint": "頻寬 0 表示不限速；流量按建立日起每 {{days}} 天滾動週期、僅計出站流量，0 表示不限；用盡自動停用，可購買流量包繼續使用",
       "summary": "隧道摘要",
       "internetUser": "公網用戶",
       "prechecks": "建立前檢查",
@@ -1598,6 +1603,8 @@
       "keyTarget": "內網目標",
       "keyDispatch": "設定下發",
       "dispatchAsync": "建立後非同步套用",
+      "keyBandwidth": "頻寬上限",
+      "keyQuota": "流量方案",
       "submit": "建立",
       "listenForwardPort": "監聽 {{port}} · {{protocol}} 轉發至本地裝置",
       "protocolHint": "TCP / UDP 使用公網連接埠直連；HTTP / HTTPS 透過已驗證的自有網域轉發至本地 Web 服務。",
@@ -1613,7 +1620,9 @@
       "addressInvalid": "請輸入合法 IP 或主機名（不含協議與路徑）",
       "portInvalid": "連接埠須為 1–65535 的整數",
       "domainRequired": "HTTP / HTTPS 隧道必須綁定已驗證網域",
-      "domainUnverified": "所選網域尚未完成驗證"
+      "domainUnverified": "所選網域尚未完成驗證",
+      "bandwidthInvalid": "頻寬上限無效",
+      "quotaInvalid": "流量方案無效"
     },
     "domains": {
       "title": "網域管理",
@@ -2371,13 +2380,16 @@
       "actions": {
         "copyAddress": "複製公網位址",
         "disable": "停用隧道",
-        "enable": "啟用隧道"
+        "edit": "編輯隧道",
+        "enable": "啟用隧道",
+        "grant": "發放流量包"
       },
       "columns": {
         "localTarget": "內網目標",
         "name": "隧道名稱",
         "owner": "所属用戶",
         "publicEntry": "公網入口",
+        "quota": "頻寬與流量",
         "status": "狀態",
         "updatedAt": "更新時間"
       },
@@ -2397,6 +2409,8 @@
       "enableDescription": "啟用後該隧道將恢復转发。",
       "enableTitle": "啟用隧道「{{name}}」？",
       "enabled": "隧道已啟用",
+      "editTitle": "編輯隧道「{{name}}」",
+      "editDescription": "修改內網目標、頻寬上限或每週期流量配額",
       "fields": {
         "domain": "網域",
         "id": "隧道 ID",
@@ -2419,6 +2433,7 @@
         "status": "狀態"
       },
       "searchPlaceholder": "搜尋隧道名稱、公網位址或用戶…",
+      "updated": "隧道已更新",
       "updatedAt": "更新於 {{time}}"
     },
     "users": {
@@ -2484,5 +2499,50 @@
       "searchPlaceholder": "搜尋用戶名、信箱或手机號…",
       "updated": "用戶已更新"
     }
+  },
+  "quota": {
+    "bandwidthLimit": "頻寬上限",
+    "bandwidthValue": "{{mbps}} Mbps",
+    "blockedAndStoppedStatus": "流量用盡自動停用（同時手動停用）",
+    "blockedStartHint": "本週期流量已用盡，請購買流量包或等待週期重置",
+    "blockedStatus": "流量用盡自動停用",
+    "cycle": "計費週期",
+    "cycleRange": "{{start}} 至 {{end}}",
+    "cycleResetAt": "下次重置 {{time}}",
+    "editQuotaHint": "將基礎流量配額從 0 調整為大於 0 時，會從儲存時刻開始新的計費週期。",
+    "grantDescription": "發放後流量包立即到帳；若隧道因流量用盡自動停用且未手動停用，將自動恢復。",
+    "grantNote": "備註（可選）",
+    "grantNotePlaceholder": "例如：客服補償、活動贈送",
+    "grantSelect": "選擇流量包",
+    "grantSubmit": "確認發放",
+    "grantSuccess": "流量包已發放",
+    "grantTitle": "發放流量包「{{name}}」",
+    "manualStopped": "手動停用",
+    "nextReset": "下次重置",
+    "normalStatus": "正常",
+    "packageBalance": "流量包餘額",
+    "packageOptionLabel": "流量包 {{value}}",
+    "progressLabel": "本週期已用出站 {{used}}，剩餘可用 {{remaining}}",
+    "purchase": "購買流量包",
+    "purchaseDescription": "目前未接入線上支付，確認後流量包直接到帳；到帳/恢復會發送郵件通知。",
+    "purchaseNoOptions": "暫無可用流量包",
+    "purchasePending": "正在到帳…",
+    "purchaseSelect": "選擇流量包",
+    "purchaseSubmit": "確認購買",
+    "purchaseSuccess": "流量包已到帳",
+    "purchaseTitle": "購買流量包「{{name}}」",
+    "quotaBlockedBadge": "流量已用盡",
+    "quotaBlockedManualHint": "隧道目前同時已手動停用，購買流量包後仍需手動啟用。",
+    "quotaBlockedResetHint": "下次週期重置：{{time}}；購買流量包可立即恢復。",
+    "quotaBlockedTitle": "本週期流量已用盡，隧道已自動停用",
+    "quotaLimit": "流量方案",
+    "quotaPerCycle": "每 {{days}} 天 {{value}}",
+    "quotaTitle": "流量與頻寬",
+    "remaining": "剩餘可用",
+    "startBlocked": "啟用（流量已用盡）",
+    "status": "配額狀態",
+    "unlimitedBandwidth": "不限速",
+    "unlimitedTraffic": "不限流量",
+    "usedOut": "本週期已用出站"
   }
 }

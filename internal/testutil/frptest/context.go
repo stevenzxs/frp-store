@@ -61,7 +61,7 @@ func NewContext(t *testing.T, stream *NotificationStream) (*app.Context, *models
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	require.NoError(t, db.AutoMigrate(&models.Agent{}, &models.Worker{}, &models.FRPClient{}, &models.FRPClientProxy{}, &models.FRPClientVisitor{}, &models.FRPServer{}, &models.UserDomain{}))
+	require.NoError(t, db.AutoMigrate(&models.Agent{}, &models.Worker{}, &models.FRPClient{}, &models.FRPClientProxy{}, &models.FRPClientVisitor{}, &models.FRPServer{}, &models.UserDomain{}, &models.TunnelTrafficPackage{}, &models.TunnelTrafficMeter{}))
 	manager := models.NewDBManager(defs.DBTypeSQLite3)
 	manager.SetDB(defs.DBTypeSQLite3, defs.DBRoleDefault, db)
 	AddTrafficDB(t, manager)

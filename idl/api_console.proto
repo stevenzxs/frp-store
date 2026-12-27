@@ -77,6 +77,17 @@ message ConsoleTunnelItem {
   int64 running_version = 14;
   int64 created_at = 15;
   int64 updated_at = 16;
+  int32 bandwidth_limit_mbps = 17;
+  int64 quota_bytes = 18;
+  int64 quota_cycle_started_at = 19;
+  int64 quota_cycle_ends_at = 20;
+  int64 quota_cycle_used_out_bytes = 21;
+  int64 package_balance_bytes = 22;
+  int64 quota_remaining_bytes = 23;
+  bool quota_blocked = 24;
+  int64 quota_blocked_at = 25;
+  bool quota_unlimited = 26;
+  bool stopped = 27;
 }
 
 message ListConsoleTunnelsRequest {
@@ -115,6 +126,8 @@ message CreateConsoleTunnelRequest {
   int32 remote_port = 7;
   string idempotency_key = 8;
   string domain_id = 9;
+  int32 bandwidth_limit_mbps = 10;
+  int64 quota_bytes = 11;
 }
 
 message CreateConsoleTunnelResponse {
@@ -143,6 +156,19 @@ message SetConsoleTunnelStoppedRequest {
 message SetConsoleTunnelStoppedResponse {
   common.Status status = 1;
   ConsoleTunnelItem tunnel = 2;
+}
+
+message PurchaseConsoleTrafficPackageRequest {
+  string tunnel_id = 1;
+  string frp_client_proxy_id = 2;
+  int64 package_bytes = 3;
+  string package_id = 4;
+}
+
+message PurchaseConsoleTrafficPackageResponse {
+  common.Status status = 1;
+  ConsoleTunnelItem tunnel = 2;
+  string message = 3;
 }
 
 message DeleteConsoleTunnelRequest {

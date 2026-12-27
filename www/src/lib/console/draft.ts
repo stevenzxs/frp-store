@@ -17,6 +17,8 @@ export type ConsoleTunnelDraft = {
   remotePort: string
   assignPort: "auto" | "manual"
   domainId?: string
+  bandwidthLimitMbps: number
+  quotaBytes: number
   idempotencyKey?: string
 }
 
@@ -25,6 +27,8 @@ export type TunnelValidationContext = {
   devices: readonly ConsoleDevice[]
   domains: readonly ConsoleDomain[]
   existingNames?: readonly string[]
+  maxBandwidthMbps?: number
+  maxQuotaBytes?: number
 }
 
 export const protocolLabels: Record<ConsoleProtocol, string> = {
@@ -108,6 +112,22 @@ export function validateTunnelDraft(
         errors.domainId = "console.validation.domainUnverified"
     }
   }
+
+  if (
+    !Number.isInteger(draft.bandwidthLimitMbps) ||
+    draft.bandwidthLimitMbps < 0 ||
+    (ctx.maxBandwidthMbps !== undefined &&
+      draft.bandwidthLimitMbps > ctx.maxBandwidthMbps)
+  )
+    errors.bandwidthLimitMbps = "console.validation.bandwidthInvalid"
+  if (
+    !Number.isInteger(draft.quotaBytes) ||
+    draft.quotaBytes < 0 ||
+    (draft.quotaBytes > 0 &&
+      ctx.maxQuotaBytes !== undefined &&
+      draft.quotaBytes > ctx.maxQuotaBytes)
+  )
+    errors.quotaBytes = "console.validation.quotaInvalid"
   return errors
 }
 
@@ -121,6 +141,8 @@ export function buildCreateTunnelInput(
     nodeId: draft.nodeId,
     localAddress: draft.localAddress.trim(),
     localPort: Number(draft.localPort),
+    bandwidthLimitMbps: draft.bandwidthLimitMbps,
+    quotaBytes: draft.quotaBytes,
   }
   if (draft.protocol === "http" || draft.protocol === "https") {
     return { ...base, domainId: draft.domainId }

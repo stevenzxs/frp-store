@@ -1524,6 +1524,7 @@
         "device": "Appareil local",
         "publicUrl": "Accès public",
         "target": "Cible locale",
+        "traffic": "Trafic et bande passante",
         "id": "ID",
         "actions": "Actions"
       },
@@ -1594,6 +1595,10 @@
       "addDomain": "Ajouter un domaine (conserve ce brouillon)",
       "advanced": "Options avancées",
       "advancedHint": "Bande passante · Pool de connexions · Métadonnées",
+      "trafficSection": "4. Trafic et bande passante",
+      "bandwidthLabel": "Limite de bande passante",
+      "quotaLabel": "Quota de trafic",
+      "trafficHint": "Une bande passante de 0 signifie illimité ; le trafic est mesuré en sortant sur un cycle glissant de {{days}} jours depuis la création, 0 signifie illimité ; le tunnel s'arrête automatiquement une fois épuisé et peut continuer avec un forfait trafic.",
       "summary": "Résumé",
       "internetUser": "Client Internet",
       "prechecks": "Vérifications préalables",
@@ -1608,6 +1613,8 @@
       "keyTarget": "Cible locale",
       "keyDispatch": "Déploiement",
       "dispatchAsync": "Appliqué en arrière-plan",
+      "keyBandwidth": "Limite de bande passante",
+      "keyQuota": "Quota de trafic",
       "submit": "Créer",
       "listenForwardPort": "Écoute {{port}} · Transfert {{protocol}} vers l'appareil local",
       "protocolHint": "TCP / UDP exposent un port public ; HTTP / HTTPS transmettent un domaine vérifié vers votre service Web local.",
@@ -1623,7 +1630,9 @@
       "addressInvalid": "Saisissez une IP ou un nom d'hôte valide (sans protocole ni chemin)",
       "portInvalid": "Le port doit être un entier entre 1 et 65535",
       "domainRequired": "Les tunnels HTTP / HTTPS exigent un domaine vérifié",
-      "domainUnverified": "Le domaine sélectionné n'est pas encore vérifié"
+      "domainUnverified": "Le domaine sélectionné n'est pas encore vérifié",
+      "bandwidthInvalid": "Limite de bande passante invalide",
+      "quotaInvalid": "Quota de trafic invalide"
     },
     "domains": {
       "title": "Domaines",
@@ -2381,13 +2390,16 @@
       "actions": {
         "copyAddress": "Copy Address",
         "disable": "Disable",
-        "enable": "Enable"
+        "edit": "Modifier le tunnel",
+        "enable": "Enable",
+        "grant": "Attribuer un forfait trafic"
       },
       "columns": {
         "localTarget": "Local Target",
         "name": "Name",
         "owner": "Owner",
         "publicEntry": "Public Entry",
+        "quota": "Bande passante et trafic",
         "status": "Status",
         "updatedAt": "Updated At"
       },
@@ -2407,6 +2419,8 @@
       "enableDescription": "Enable Description",
       "enableTitle": "Enable Title {{name}}",
       "enabled": "Enabled",
+      "editTitle": "Modifier le tunnel « {{name}} »",
+      "editDescription": "Modifier la cible locale, la limite de bande passante ou le quota de trafic par cycle",
       "fields": {
         "domain": "Domain",
         "id": "Id",
@@ -2429,6 +2443,7 @@
         "status": "Status"
       },
       "searchPlaceholder": "Search Placeholder",
+      "updated": "Tunnel mis à jour",
       "updatedAt": "Updated At {{time}}"
     },
     "users": {
@@ -2494,5 +2509,50 @@
       "searchPlaceholder": "Search Placeholder",
       "updated": "Updated"
     }
+  },
+  "quota": {
+    "bandwidthLimit": "Limite de bande passante",
+    "bandwidthValue": "{{mbps}} Mbps",
+    "blockedAndStoppedStatus": "Arrêté automatiquement pour trafic épuisé (également arrêté manuellement)",
+    "blockedStartHint": "Le trafic de ce cycle est épuisé. Achetez un forfait trafic ou attendez la réinitialisation du cycle.",
+    "blockedStatus": "Arrêté après épuisement du trafic",
+    "cycle": "Cycle de quota",
+    "cycleRange": "{{start}} au {{end}}",
+    "cycleResetAt": "Réinitialisation {{time}}",
+    "editQuotaHint": "Passer le quota de base de 0 à une valeur positive démarre un nouveau cycle de quota à l'enregistrement.",
+    "grantDescription": "Le forfait est crédité immédiatement. Un tunnel arrêté automatiquement pour trafic épuisé redémarre sauf s'il a été arrêté manuellement.",
+    "grantNote": "Remarque (facultatif)",
+    "grantNotePlaceholder": "ex. compensation support, promotion",
+    "grantSelect": "Choisir un forfait trafic",
+    "grantSubmit": "Attribuer le forfait",
+    "grantSuccess": "Forfait trafic attribué",
+    "grantTitle": "Attribuer un forfait trafic à « {{name}} »",
+    "manualStopped": "Arrêté manuellement",
+    "nextReset": "Prochaine réinitialisation",
+    "normalStatus": "Normal",
+    "packageBalance": "Solde des forfaits",
+    "packageOptionLabel": "Forfait trafic {{value}}",
+    "progressLabel": "Sortant utilisé {{used}}, restant {{remaining}}",
+    "purchase": "Acheter un forfait trafic",
+    "purchaseDescription": "Le paiement en ligne n'est pas encore disponible ; le forfait est crédité immédiatement après confirmation. Le crédit et la reprise déclenchent un e-mail.",
+    "purchaseNoOptions": "Aucun forfait trafic disponible",
+    "purchasePending": "Crédit en cours…",
+    "purchaseSelect": "Choisir un forfait trafic",
+    "purchaseSubmit": "Confirmer l'achat",
+    "purchaseSuccess": "Forfait trafic crédité",
+    "purchaseTitle": "Acheter un forfait trafic pour « {{name}} »",
+    "quotaBlockedBadge": "Trafic épuisé",
+    "quotaBlockedManualHint": "Le tunnel est aussi arrêté manuellement ; il faudra l'activer après l'achat.",
+    "quotaBlockedResetHint": "Prochaine réinitialisation : {{time}}. L'achat d'un forfait le rétablit immédiatement.",
+    "quotaBlockedTitle": "Le trafic de ce cycle est épuisé ; le tunnel a été arrêté automatiquement",
+    "quotaLimit": "Quota de trafic",
+    "quotaPerCycle": "{{value}} tous les {{days}} jours",
+    "quotaTitle": "Trafic et bande passante",
+    "remaining": "Restant",
+    "startBlocked": "Activer (trafic épuisé)",
+    "status": "État du quota",
+    "unlimitedBandwidth": "Illimité",
+    "unlimitedTraffic": "Trafic illimité",
+    "usedOut": "Sortant utilisé sur ce cycle"
   }
 }

@@ -169,3 +169,35 @@ message PublicNodesResponse {
   optional common.Status status = 1;
   repeated PublicNodeItem nodes = 2;
 }
+
+message TunnelPlanBandwidthOption {
+  int32 mbps = 1;
+  string label = 2;
+}
+
+message TunnelPlanQuotaOption {
+  int64 bytes = 1;
+  int32 gb = 2;
+  string label = 3;
+}
+
+message TunnelTrafficPackageOption {
+  string id = 1;
+  int64 bytes = 2;
+  int32 gb = 3;
+  string label = 4;
+}
+
+message GetTunnelPlansRequest {}
+
+message GetTunnelPlansResponse {
+  optional common.Status status = 1;
+  repeated TunnelPlanBandwidthOption bandwidth_options = 2;
+  repeated TunnelPlanQuotaOption quota_options = 3;
+  repeated TunnelTrafficPackageOption package_options = 4;
+  int32 quota_cycle_days = 5;
+  int64 min_package_bytes = 6;
+  int64 max_package_bytes = 7;
+  int32 max_bandwidth_mbps = 8;
+  string note = 9;
+}

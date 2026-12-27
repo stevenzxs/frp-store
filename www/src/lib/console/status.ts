@@ -3,7 +3,18 @@ import type { ConsoleTunnelStatusKind } from "./types"
 
 export function getConsoleTunnelStatus({
   statusKind,
-}: Pick<{ statusKind: ConsoleTunnelStatusKind }, "statusKind">): ResourceStatus {
+  quotaBlocked = false,
+}: Pick<{ statusKind: ConsoleTunnelStatusKind }, "statusKind"> & {
+  quotaBlocked?: boolean
+}): ResourceStatus {
+  if (quotaBlocked)
+    return {
+      tone: "destructive",
+      confirmed: true,
+      labelKey: "quota.quotaBlockedBadge",
+      detailKeys: ["quota.quotaBlockedTitle"],
+      failures: [],
+    }
   switch (statusKind) {
     case "running":
       return {

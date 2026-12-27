@@ -1,8 +1,9 @@
-import { queryOptions } from "@tanstack/react-query"
+import { queryOptions, useQuery } from "@tanstack/react-query"
 import {
   getOverviewTraffic,
   getPlatformInfo,
   getPlatformOverview,
+  getTunnelPlans,
 } from "../api/platform"
 import type { OverviewRange } from "../platform-overview"
 
@@ -11,6 +12,16 @@ export const platformOptions = queryOptions({
   queryFn: ({ signal }) => getPlatformInfo({ signal }),
   staleTime: 30_000,
 })
+
+export const tunnelPlansOptions = queryOptions({
+  queryKey: ["platform", "tunnelPlans"],
+  queryFn: ({ signal }) => getTunnelPlans({ signal }),
+  staleTime: 5 * 60_000,
+})
+
+export function useTunnelPlans() {
+  return useQuery(tunnelPlansOptions)
+}
 
 const trafficInterval = 5 * 60_000
 const snapshotInterval = 30_000

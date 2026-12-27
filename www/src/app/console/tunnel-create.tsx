@@ -45,6 +45,14 @@ import {
 import type { ConsoleProtocol } from "@/lib/console/types"
 import { cn } from "@/lib/utils"
 import { notifyFailure, notifySuccess } from "@/lib/notify"
+import { useTunnelPlans } from "@/lib/query/platform"
+import {
+  formatBandwidthLimit,
+  formatQuotaLimit,
+  quotaCycleDays,
+  tunnelBandwidthOptions,
+  tunnelQuotaOptions,
+} from "@/lib/traffic-quota"
 
 const protocols: readonly ConsoleProtocol[] = ["tcp", "udp", "http", "https"]
 
@@ -70,6 +78,8 @@ export function ConsoleTunnelCreatePage() {
   const devices = useConsoleDevices()
   const domains = useConsoleDomains()
   const tunnels = useConsoleTunnels()
+  const plansQuery = useTunnelPlans()
+  const cycleDays = quotaCycleDays(plansQuery.data)
   const createMutation = useCreateTunnel()
 
   const restoredProtocol = protocols.includes(
@@ -88,6 +98,12 @@ export function ConsoleTunnelCreatePage() {
     protocol: restoredProtocol,
     nodeId: preselectedNode,
     domainId: linkedDomainId || restored.domainId || "",
+    bandwidthLimitMbps:
+      typeof restored.bandwidthLimitMbps === "number"
+        ? restored.bandwidthLimitMbps
+        : 0,
+    quotaBytes:
+      typeof restored.quotaBytes === "number" ? restored.quotaBytes : 0,
   })
   // 同一表单草稿在超时重试时复用同一幂等键，提交成功后生成新键。
   const [idempotencyKey, setIdempotencyKey] = useState(
@@ -137,12 +153,53 @@ export function ConsoleTunnelCreatePage() {
     devices: devices.data ?? [],
     domains: domains.data ?? [],
     existingNames: (tunnels.data?.rows ?? []).map((tun) => tun.name),
+    maxBandwidthMbps:
+      plansQuery.data && plansQuery.data.maxBandwidthMbps > 0
+        ? plansQuery.data.maxBandwidthMbps
+        : undefined,
+    maxQuotaBytes:
+      plansQuery.data && plansQuery.data.maxPackageBytes > 0n
+        ? Number(plansQuery.data.maxPackageBytes)
+        : undefined,
   })
   const dirty =
     draft.name.trim() !== "" ||
     draft.nodeId !== preselectedNode ||
     draft.localPort !== "" ||
-    draft.domainId !== ""
+    draft.domainId !== "" ||
+    draft.bandwidthLimitMbps !== 0 ||
+    draft.quotaBytes !== 0
+  const bandwidthOptions = tunnelBandwidthOptions(plansQuery.data, t)
+  const quotaOptions = tunnelQuotaOptions(plansQuery.data, t)
+  const bandwidthValue = String(draft.bandwidthLimitMbps)
+  const bandwidthSelectOptions = bandwidthOptions.some(
+    (option) => option.value === bandwidthValue
+  )
+    ? bandwidthOptions
+    : [
+        ...bandwidthOptions,
+        {
+          value: bandwidthValue,
+          label: formatBandwidthLimit(draft.bandwidthLimitMbps, t),
+        },
+      ]
+  const quotaValue = String(draft.quotaBytes)
+  const quotaSelectOptions = quotaOptions.some(
+    (option) => option.value === quotaValue
+  )
+    ? quotaOptions
+    : [
+        ...quotaOptions,
+        {
+          value: quotaValue,
+          label: formatQuotaLimit(
+            draft.quotaBytes,
+            draft.quotaBytes <= 0,
+            cycleDays,
+            t
+          ),
+        },
+      ]
 
   async function submit() {
     setSubmitted(true)
@@ -159,6 +216,8 @@ export function ConsoleTunnelCreatePage() {
         localPort: input.localPort,
         ...(input.remotePort ? { remotePort: input.remotePort } : {}),
         ...(input.domainId ? { domainId: input.domainId } : {}),
+        bandwidthLimitMbps: input.bandwidthLimitMbps,
+        quotaBytes: input.quotaBytes,
         idempotencyKey,
       })
       setIdempotencyKey(crypto.randomUUID())
@@ -210,7 +269,7 @@ export function ConsoleTunnelCreatePage() {
         enabled={!createMutation.isSuccess}
       />
       {!!submitError && <RequestError error={submitError} />}
-      {nodes.isPending || devices.isPending || domains.isPending ? (
+      {nodes.isPending || devices.isPending || domains.isPending || plansQuery.isPending ? (
         <Skeleton className="h-96 w-full" />
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)]">
@@ -531,6 +590,118 @@ export function ConsoleTunnelCreatePage() {
                   </p>
                 )}
               </section>
+              <Separator />
+              <section className="flex flex-col gap-3">
+                <h2 className="text-section">
+                  {t("console.create.trafficSection")}
+                </h2>
+                {plansQuery.error && !plansQuery.data ? (
+                  <RequestError
+                    error={plansQuery.error}
+                    onRetry={() => void plansQuery.refetch()}
+                  />
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Field
+                        data-invalid={
+                          submitted && !!errors.bandwidthLimitMbps
+                        }
+                      >
+                        <FieldLabel
+                          className="text-ui"
+                          htmlFor="create-bandwidth"
+                        >
+                          {t("console.create.bandwidthLabel")}
+                        </FieldLabel>
+                        <Select
+                          items={bandwidthSelectOptions}
+                          value={bandwidthValue}
+                          onValueChange={(value) => {
+                            if (value === null) return
+                            patch({ bandwidthLimitMbps: Number(value) })
+                          }}
+                        >
+                          <SelectTrigger
+                            id="create-bandwidth"
+                            className="w-full"
+                            aria-invalid={
+                              submitted && !!errors.bandwidthLimitMbps
+                            }
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {bandwidthSelectOptions.map((option) => (
+                                <SelectItem
+                                  key={option.value}
+                                  value={option.value}
+                                  className="text-table"
+                                >
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        {submitted && errors.bandwidthLimitMbps && (
+                          <FieldDescription className="text-ui color-destructive">
+                            {t(errors.bandwidthLimitMbps)}
+                          </FieldDescription>
+                        )}
+                      </Field>
+                      <Field
+                        data-invalid={submitted && !!errors.quotaBytes}
+                      >
+                        <FieldLabel
+                          className="text-ui"
+                          htmlFor="create-quota"
+                        >
+                          {t("console.create.quotaLabel")}
+                        </FieldLabel>
+                        <Select
+                          items={quotaSelectOptions}
+                          value={quotaValue}
+                          onValueChange={(value) => {
+                            if (value === null) return
+                            patch({ quotaBytes: Number(value) })
+                          }}
+                        >
+                          <SelectTrigger
+                            id="create-quota"
+                            className="w-full"
+                            aria-invalid={submitted && !!errors.quotaBytes}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {quotaSelectOptions.map((option) => (
+                                <SelectItem
+                                  key={option.value}
+                                  value={option.value}
+                                  className="text-table"
+                                >
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        {submitted && errors.quotaBytes && (
+                          <FieldDescription className="text-ui color-destructive">
+                            {t(errors.quotaBytes)}
+                          </FieldDescription>
+                        )}
+                      </Field>
+                    </div>
+                    <FieldDescription className="text-ui">
+                      {t("console.create.trafficHint", { days: cycleDays })}
+                    </FieldDescription>
+                  </>
+                )}
+              </section>
             </CardContent>
           </Card>
           <TunnelSummary
@@ -538,6 +709,7 @@ export function ConsoleTunnelCreatePage() {
             node={(nodes.data ?? []).find((n) => n.id === draft.nodeId)}
             domain={(domains.data ?? []).find((d) => d.id === draft.domainId)}
             device={(devices.data ?? []).find((d) => d.id === draft.deviceId)}
+            cycleDays={cycleDays}
           />
         </div>
       )}

@@ -89,7 +89,19 @@ func buildFRPClientTarget(client *models.FRPClient, proxies []*models.FRPClientP
 		if err != nil {
 			return nil, err
 		}
-		if len(info.RawConfig) == 0 {
+		info.Stopped = proxy.EffectiveStopped()
+		if len(info.RawConfig) > 0 {
+			source, err := frpconfig.ApplyBandwidthLimitToProxySource(frpconfig.ProxySource{Raw: info.RawConfig, Format: info.ConfigFormat}, proxy.BandwidthLimitMbps)
+			if err != nil {
+				return nil, err
+			}
+			info.RawConfig = source.Raw
+			info.ConfigFormat = source.Format
+		} else {
+			info.TypedConfigJson, err = frpconfig.ApplyBandwidthLimitToTypedProxyJSON(info.TypedConfigJson, proxy.BandwidthLimitMbps)
+			if err != nil {
+				return nil, err
+			}
 			info.RawConfig, err = json.Marshal(map[string]any{"proxies": []json.RawMessage{info.TypedConfigJson}})
 			if err != nil {
 				return nil, err

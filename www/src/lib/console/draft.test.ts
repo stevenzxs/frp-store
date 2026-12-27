@@ -109,6 +109,8 @@ const baseDraft: ConsoleTunnelDraft = {
   remotePort: "",
   assignPort: "auto",
   domainId: "dom-nas",
+  bandwidthLimitMbps: 0,
+  quotaBytes: 0,
 }
 
 const ctx = {
@@ -176,4 +178,35 @@ test("HTTP/HTTPS requires a verified unbound domain and switching to TCP drops d
   const httpsInput = buildCreateTunnelInput(baseDraft)
   assert.equal(httpsInput.domainId, "dom-nas")
   assert.equal(httpsInput.remotePort, undefined)
+  const quotaInput = buildCreateTunnelInput({
+    ...baseDraft,
+    bandwidthLimitMbps: 10,
+    quotaBytes: 10 * 1024 ** 3,
+  })
+  assert.equal(quotaInput.bandwidthLimitMbps, 10)
+  assert.equal(quotaInput.quotaBytes, 10 * 1024 ** 3)
+})
+
+test("validates bandwidth and quota plan limits", () => {
+  assert.deepEqual(
+    validateTunnelDraft(
+      { ...baseDraft, bandwidthLimitMbps: 20, quotaBytes: 50 * 1024 ** 3 },
+      { ...ctx, maxBandwidthMbps: 20, maxQuotaBytes: 50 * 1024 ** 3 }
+    ),
+    {}
+  )
+  assert.equal(
+    validateTunnelDraft(
+      { ...baseDraft, bandwidthLimitMbps: 30 },
+      { ...ctx, maxBandwidthMbps: 20 }
+    ).bandwidthLimitMbps,
+    "console.validation.bandwidthInvalid"
+  )
+  assert.equal(
+    validateTunnelDraft(
+      { ...baseDraft, quotaBytes: -1 },
+      { ...ctx, maxQuotaBytes: 50 * 1024 ** 3 }
+    ).quotaBytes,
+    "console.validation.quotaInvalid"
+  )
 })

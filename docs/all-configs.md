@@ -45,3 +45,6 @@
 | bool   | `IS_DEBUG`                         | `false`            | 是否开启调试模式（影响日志/部分组件行为）                                  |
 | bool   | `DEBUG_PROFILER_ENABLED`           | `false`            | 是否开启 profiler(pprof) HTTP 服务（默认仅监听 127.0.0.1）                 |
 | int    | `DEBUG_PROFILER_PORT`              | `6961`             | profiler(pprof) HTTP 服务端口                                      |
+| int    | `APP_TRAFFIC_QUOTA_CHECK_INTERVAL_SECONDS` | `10`        | Master 隧道流量配额检查间隔（秒）                                     |
+| int    | `APP_TRAFFIC_CYCLE_DAYS`           | `30`               | 隧道 30 天滚动出站配额周期天数                                       |
+| bool   | `APP_QUOTA_EMAIL_NOTIFY`           | `true`             | 隧道配额用尽/恢复状态转换邮件通知开关                                 |

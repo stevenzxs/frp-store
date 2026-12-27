@@ -527,6 +527,103 @@ export interface PublicNodesResponse {
      */
     nodes: PublicNodeItem[];
 }
+/**
+ * @generated from protobuf message api_user.TunnelPlanBandwidthOption
+ */
+export interface TunnelPlanBandwidthOption {
+    /**
+     * @generated from protobuf field: int32 mbps = 1
+     */
+    mbps: number;
+    /**
+     * @generated from protobuf field: string label = 2
+     */
+    label: string;
+}
+/**
+ * @generated from protobuf message api_user.TunnelPlanQuotaOption
+ */
+export interface TunnelPlanQuotaOption {
+    /**
+     * @generated from protobuf field: int64 bytes = 1
+     */
+    bytes: bigint;
+    /**
+     * @generated from protobuf field: int32 gb = 2
+     */
+    gb: number;
+    /**
+     * @generated from protobuf field: string label = 3
+     */
+    label: string;
+}
+/**
+ * @generated from protobuf message api_user.TunnelTrafficPackageOption
+ */
+export interface TunnelTrafficPackageOption {
+    /**
+     * @generated from protobuf field: string id = 1
+     */
+    id: string;
+    /**
+     * @generated from protobuf field: int64 bytes = 2
+     */
+    bytes: bigint;
+    /**
+     * @generated from protobuf field: int32 gb = 3
+     */
+    gb: number;
+    /**
+     * @generated from protobuf field: string label = 4
+     */
+    label: string;
+}
+/**
+ * @generated from protobuf message api_user.GetTunnelPlansRequest
+ */
+export interface GetTunnelPlansRequest {
+}
+/**
+ * @generated from protobuf message api_user.GetTunnelPlansResponse
+ */
+export interface GetTunnelPlansResponse {
+    /**
+     * @generated from protobuf field: optional common.Status status = 1
+     */
+    status?: Status;
+    /**
+     * @generated from protobuf field: repeated api_user.TunnelPlanBandwidthOption bandwidth_options = 2
+     */
+    bandwidthOptions: TunnelPlanBandwidthOption[];
+    /**
+     * @generated from protobuf field: repeated api_user.TunnelPlanQuotaOption quota_options = 3
+     */
+    quotaOptions: TunnelPlanQuotaOption[];
+    /**
+     * @generated from protobuf field: repeated api_user.TunnelTrafficPackageOption package_options = 4
+     */
+    packageOptions: TunnelTrafficPackageOption[];
+    /**
+     * @generated from protobuf field: int32 quota_cycle_days = 5
+     */
+    quotaCycleDays: number;
+    /**
+     * @generated from protobuf field: int64 min_package_bytes = 6
+     */
+    minPackageBytes: bigint;
+    /**
+     * @generated from protobuf field: int64 max_package_bytes = 7
+     */
+    maxPackageBytes: bigint;
+    /**
+     * @generated from protobuf field: int32 max_bandwidth_mbps = 8
+     */
+    maxBandwidthMbps: number;
+    /**
+     * @generated from protobuf field: string note = 9
+     */
+    note: string;
+}
 // @generated message type with reflection information, may provide speed optimized methods
 class GetUserInfoRequest$Type extends MessageType<GetUserInfoRequest> {
     constructor() {
@@ -2086,3 +2183,340 @@ class PublicNodesResponse$Type extends MessageType<PublicNodesResponse> {
  * @generated MessageType for protobuf message api_user.PublicNodesResponse
  */
 export const PublicNodesResponse = new PublicNodesResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class TunnelPlanBandwidthOption$Type extends MessageType<TunnelPlanBandwidthOption> {
+    constructor() {
+        super("api_user.TunnelPlanBandwidthOption", [
+            { no: 1, name: "mbps", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 2, name: "label", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<TunnelPlanBandwidthOption>): TunnelPlanBandwidthOption {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.mbps = 0;
+        message.label = "";
+        if (value !== undefined)
+            reflectionMergePartial<TunnelPlanBandwidthOption>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: TunnelPlanBandwidthOption): TunnelPlanBandwidthOption {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* int32 mbps */ 1:
+                    message.mbps = reader.int32();
+                    break;
+                case /* string label */ 2:
+                    message.label = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: TunnelPlanBandwidthOption, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* int32 mbps = 1; */
+        if (message.mbps !== 0)
+            writer.tag(1, WireType.Varint).int32(message.mbps);
+        /* string label = 2; */
+        if (message.label !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.label);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_user.TunnelPlanBandwidthOption
+ */
+export const TunnelPlanBandwidthOption = new TunnelPlanBandwidthOption$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class TunnelPlanQuotaOption$Type extends MessageType<TunnelPlanQuotaOption> {
+    constructor() {
+        super("api_user.TunnelPlanQuotaOption", [
+            { no: 1, name: "bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 2, name: "gb", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 3, name: "label", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<TunnelPlanQuotaOption>): TunnelPlanQuotaOption {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.bytes = 0n;
+        message.gb = 0;
+        message.label = "";
+        if (value !== undefined)
+            reflectionMergePartial<TunnelPlanQuotaOption>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: TunnelPlanQuotaOption): TunnelPlanQuotaOption {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* int64 bytes */ 1:
+                    message.bytes = reader.int64().toBigInt();
+                    break;
+                case /* int32 gb */ 2:
+                    message.gb = reader.int32();
+                    break;
+                case /* string label */ 3:
+                    message.label = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: TunnelPlanQuotaOption, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* int64 bytes = 1; */
+        if (message.bytes !== 0n)
+            writer.tag(1, WireType.Varint).int64(message.bytes);
+        /* int32 gb = 2; */
+        if (message.gb !== 0)
+            writer.tag(2, WireType.Varint).int32(message.gb);
+        /* string label = 3; */
+        if (message.label !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.label);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_user.TunnelPlanQuotaOption
+ */
+export const TunnelPlanQuotaOption = new TunnelPlanQuotaOption$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class TunnelTrafficPackageOption$Type extends MessageType<TunnelTrafficPackageOption> {
+    constructor() {
+        super("api_user.TunnelTrafficPackageOption", [
+            { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 3, name: "gb", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 4, name: "label", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<TunnelTrafficPackageOption>): TunnelTrafficPackageOption {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.id = "";
+        message.bytes = 0n;
+        message.gb = 0;
+        message.label = "";
+        if (value !== undefined)
+            reflectionMergePartial<TunnelTrafficPackageOption>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: TunnelTrafficPackageOption): TunnelTrafficPackageOption {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string id */ 1:
+                    message.id = reader.string();
+                    break;
+                case /* int64 bytes */ 2:
+                    message.bytes = reader.int64().toBigInt();
+                    break;
+                case /* int32 gb */ 3:
+                    message.gb = reader.int32();
+                    break;
+                case /* string label */ 4:
+                    message.label = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: TunnelTrafficPackageOption, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string id = 1; */
+        if (message.id !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.id);
+        /* int64 bytes = 2; */
+        if (message.bytes !== 0n)
+            writer.tag(2, WireType.Varint).int64(message.bytes);
+        /* int32 gb = 3; */
+        if (message.gb !== 0)
+            writer.tag(3, WireType.Varint).int32(message.gb);
+        /* string label = 4; */
+        if (message.label !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.label);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_user.TunnelTrafficPackageOption
+ */
+export const TunnelTrafficPackageOption = new TunnelTrafficPackageOption$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class GetTunnelPlansRequest$Type extends MessageType<GetTunnelPlansRequest> {
+    constructor() {
+        super("api_user.GetTunnelPlansRequest", []);
+    }
+    create(value?: PartialMessage<GetTunnelPlansRequest>): GetTunnelPlansRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        if (value !== undefined)
+            reflectionMergePartial<GetTunnelPlansRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: GetTunnelPlansRequest): GetTunnelPlansRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: GetTunnelPlansRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_user.GetTunnelPlansRequest
+ */
+export const GetTunnelPlansRequest = new GetTunnelPlansRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class GetTunnelPlansResponse$Type extends MessageType<GetTunnelPlansResponse> {
+    constructor() {
+        super("api_user.GetTunnelPlansResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status },
+            { no: 2, name: "bandwidth_options", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => TunnelPlanBandwidthOption },
+            { no: 3, name: "quota_options", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => TunnelPlanQuotaOption },
+            { no: 4, name: "package_options", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => TunnelTrafficPackageOption },
+            { no: 5, name: "quota_cycle_days", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 6, name: "min_package_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 7, name: "max_package_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 8, name: "max_bandwidth_mbps", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 9, name: "note", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<GetTunnelPlansResponse>): GetTunnelPlansResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.bandwidthOptions = [];
+        message.quotaOptions = [];
+        message.packageOptions = [];
+        message.quotaCycleDays = 0;
+        message.minPackageBytes = 0n;
+        message.maxPackageBytes = 0n;
+        message.maxBandwidthMbps = 0;
+        message.note = "";
+        if (value !== undefined)
+            reflectionMergePartial<GetTunnelPlansResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: GetTunnelPlansResponse): GetTunnelPlansResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* optional common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                case /* repeated api_user.TunnelPlanBandwidthOption bandwidth_options */ 2:
+                    message.bandwidthOptions.push(TunnelPlanBandwidthOption.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                case /* repeated api_user.TunnelPlanQuotaOption quota_options */ 3:
+                    message.quotaOptions.push(TunnelPlanQuotaOption.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                case /* repeated api_user.TunnelTrafficPackageOption package_options */ 4:
+                    message.packageOptions.push(TunnelTrafficPackageOption.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                case /* int32 quota_cycle_days */ 5:
+                    message.quotaCycleDays = reader.int32();
+                    break;
+                case /* int64 min_package_bytes */ 6:
+                    message.minPackageBytes = reader.int64().toBigInt();
+                    break;
+                case /* int64 max_package_bytes */ 7:
+                    message.maxPackageBytes = reader.int64().toBigInt();
+                    break;
+                case /* int32 max_bandwidth_mbps */ 8:
+                    message.maxBandwidthMbps = reader.int32();
+                    break;
+                case /* string note */ 9:
+                    message.note = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: GetTunnelPlansResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* optional common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* repeated api_user.TunnelPlanBandwidthOption bandwidth_options = 2; */
+        for (let i = 0; i < message.bandwidthOptions.length; i++)
+            TunnelPlanBandwidthOption.internalBinaryWrite(message.bandwidthOptions[i], writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        /* repeated api_user.TunnelPlanQuotaOption quota_options = 3; */
+        for (let i = 0; i < message.quotaOptions.length; i++)
+            TunnelPlanQuotaOption.internalBinaryWrite(message.quotaOptions[i], writer.tag(3, WireType.LengthDelimited).fork(), options).join();
+        /* repeated api_user.TunnelTrafficPackageOption package_options = 4; */
+        for (let i = 0; i < message.packageOptions.length; i++)
+            TunnelTrafficPackageOption.internalBinaryWrite(message.packageOptions[i], writer.tag(4, WireType.LengthDelimited).fork(), options).join();
+        /* int32 quota_cycle_days = 5; */
+        if (message.quotaCycleDays !== 0)
+            writer.tag(5, WireType.Varint).int32(message.quotaCycleDays);
+        /* int64 min_package_bytes = 6; */
+        if (message.minPackageBytes !== 0n)
+            writer.tag(6, WireType.Varint).int64(message.minPackageBytes);
+        /* int64 max_package_bytes = 7; */
+        if (message.maxPackageBytes !== 0n)
+            writer.tag(7, WireType.Varint).int64(message.maxPackageBytes);
+        /* int32 max_bandwidth_mbps = 8; */
+        if (message.maxBandwidthMbps !== 0)
+            writer.tag(8, WireType.Varint).int32(message.maxBandwidthMbps);
+        /* string note = 9; */
+        if (message.note !== "")
+            writer.tag(9, WireType.LengthDelimited).string(message.note);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_user.GetTunnelPlansResponse
+ */
+export const GetTunnelPlansResponse = new GetTunnelPlansResponse$Type();

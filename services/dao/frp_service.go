@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/VaalaCat/frp-panel/defs"
 	"github.com/VaalaCat/frp-panel/models"
@@ -27,13 +28,15 @@ import (
 )
 
 type FRPServicePlacement struct {
-	AgentID          string
-	FRPServerID      string
-	ConnectURL       *string
-	WorkerID         string
-	ConsoleManaged   bool
-	IdempotencyKey   string
-	AutoAllocatePort bool
+	AgentID            string
+	FRPServerID        string
+	ConnectURL         *string
+	WorkerID           string
+	ConsoleManaged     bool
+	IdempotencyKey     string
+	AutoAllocatePort   bool
+	BandwidthLimitMbps int
+	QuotaBytes         int64
 }
 type FRPServiceChange struct {
 	AgentID  string
@@ -266,6 +269,18 @@ func (m *frpClientMutationImpl) CreateFRPServiceWithTx(tx *gorm.DB, user models.
 		}
 	}
 	proxy.ConsoleManaged = placement.ConsoleManaged
+	if err := defs.ValidateBandwidthLimitMbps(int32(placement.BandwidthLimitMbps)); err != nil {
+		return nil, err
+	}
+	if err := defs.ValidateTrafficQuotaBytes(placement.QuotaBytes); err != nil {
+		return nil, err
+	}
+	proxy.BandwidthLimitMbps = placement.BandwidthLimitMbps
+	proxy.BaseQuotaBytes = placement.QuotaBytes
+	if proxy.BaseQuotaBytes > 0 {
+		now := time.Now().UTC()
+		proxy.QuotaCycleStartedAt = &now
+	}
 	if placement.IdempotencyKey != "" {
 		proxy.ConsoleIdempotencyKey = &placement.IdempotencyKey
 	}
@@ -329,6 +344,7 @@ func (m *frpClientMutationImpl) FindIdempotentFRPServiceWithTx(tx *gorm.DB, user
 	}
 	if existing.Name != proxy.Name || existing.ProxyType != proxy.ProxyType ||
 		lo.FromPtr(existingClientAgentID(tx, existing.FRPClientID)) != placement.AgentID ||
+		existing.BandwidthLimitMbps != placement.BandwidthLimitMbps || existing.BaseQuotaBytes != placement.QuotaBytes ||
 		!sameIdempotentProxyTarget(existing.RawConfig, proxy.RawConfig) {
 		return nil, fmt.Errorf("idempotency key is already used with different parameters")
 	}
@@ -654,7 +670,7 @@ func BuildFRPServerConnectorGrants(tx *gorm.DB, tenantID int, serverID string, e
 			TokenSha256: digest[:],
 		}
 		proxies := []*models.FRPClientProxy{}
-		if err := tx.Where("tenant_id = ? AND frp_client_id = ? AND stopped = ?", tenantID, client.FRPClientID, false).Find(&proxies).Error; err != nil {
+		if err := tx.Where("tenant_id = ? AND frp_client_id = ? AND stopped = ? AND quota_blocked = ?", tenantID, client.FRPClientID, false, false).Find(&proxies).Error; err != nil {
 			return nil, err
 		}
 		for _, proxy := range proxies {
@@ -683,7 +699,7 @@ func AllocateSharedServicePort(tx *gorm.DB, server *models.FRPServer) (int, erro
 	peers := []*models.FRPClientProxy{}
 	if err := tx.Model(&models.FRPClientProxy{}).Select("frp_client_proxies.*").
 		Joins("JOIN frp_clients ON frp_clients.frp_client_id = frp_client_proxies.frp_client_id AND frp_clients.tenant_id = frp_client_proxies.tenant_id").
-		Where("frp_clients.tenant_id = ? AND frp_clients.frp_server_id = ? AND frp_client_proxies.stopped = ? AND frp_client_proxies.proxy_type IN ?", server.TenantID, server.FRPServerID, false, []string{"tcp", "udp"}).
+		Where("frp_clients.tenant_id = ? AND frp_clients.frp_server_id = ? AND frp_client_proxies.stopped = ? AND frp_client_proxies.quota_blocked = ? AND frp_client_proxies.proxy_type IN ?", server.TenantID, server.FRPServerID, false, false, []string{"tcp", "udp"}).
 		Find(&peers).Error; err != nil {
 		return 0, err
 	}
@@ -714,7 +730,7 @@ func serviceLocations(view map[string]json.RawMessage) []string {
 	return locations
 }
 func validateServiceListeners(tx *gorm.DB, user models.UserInfo, proxy *models.FRPClientProxy, client *models.FRPClient) error {
-	if proxy.Stopped || client.FRPServerID == nil || (len(client.CommonConfig.Data().Start) > 0 && !slices.Contains(client.CommonConfig.Data().Start, proxy.Name)) {
+	if proxy.EffectiveStopped() || client.FRPServerID == nil || (len(client.CommonConfig.Data().Start) > 0 && !slices.Contains(client.CommonConfig.Data().Start, proxy.Name)) {
 		return nil
 	}
 	view := serviceProxyView(proxy)
@@ -780,7 +796,7 @@ func validateServiceListeners(tx *gorm.DB, user models.UserInfo, proxy *models.F
 	peers := []*models.FRPClientProxy{}
 	peerQuery := tx.Model(&models.FRPClientProxy{}).Select("frp_client_proxies.*").
 		Joins("JOIN frp_clients ON frp_clients.frp_client_id = frp_client_proxies.frp_client_id AND frp_clients.tenant_id = frp_client_proxies.tenant_id").
-		Where("frp_clients.tenant_id = ? AND frp_clients.frp_server_id = ? AND frp_client_proxies.frp_client_proxy_id <> ? AND frp_client_proxies.stopped = ?", user.GetTenantID(), *client.FRPServerID, proxy.FRPClientProxyID, false)
+		Where("frp_clients.tenant_id = ? AND frp_clients.frp_server_id = ? AND frp_client_proxies.frp_client_proxy_id <> ? AND frp_client_proxies.stopped = ? AND frp_client_proxies.quota_blocked = ?", user.GetTenantID(), *client.FRPServerID, proxy.FRPClientProxyID, false, false)
 	if !server.Sharing.Data().Enabled {
 		peerQuery = peerQuery.Where("frp_clients.owner_user_id = ?", user.GetUserID())
 	}

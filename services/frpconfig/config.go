@@ -100,6 +100,13 @@ func ClientConfigFromModels(
 	if err != nil {
 		return ClientConfig{}, err
 	}
+	for i, proxyModel := range proxies {
+		if i < len(proxyConfigs) {
+			if err := ApplyBandwidthLimitToProxyConfigurer(proxyConfigs[i], proxyModel.BandwidthLimitMbps); err != nil {
+				return ClientConfig{}, fmt.Errorf("proxy %s: %w", proxyModel.Name, err)
+			}
+		}
+	}
 	config = ClientConfig{Common: *common, Proxies: proxyConfigs, Visitors: visitorConfigs}
 	result := ValidateClient(config)
 	if !result.Valid {
@@ -121,7 +128,7 @@ func ClientRuntimeConfigFromModels(client *models.FRPClient, proxies []*models.F
 		if proxy == nil {
 			return ClientConfig{}, fmt.Errorf("nil frp client proxy")
 		}
-		if !proxy.Stopped && (len(common.Start) == 0 || slices.Contains(common.Start, proxy.Name)) {
+		if !proxy.EffectiveStopped() && (len(common.Start) == 0 || slices.Contains(common.Start, proxy.Name)) {
 			active = append(active, proxy)
 		}
 	}
@@ -163,14 +170,18 @@ func ClientSourcesFromModels(client *models.FRPClient, proxies []*models.FRPClie
 	sort.Slice(visitors, func(i, j int) bool { return visitors[i].FRPClientVisitorID < visitors[j].FRPClientVisitorID })
 	sources := []ProxySource{}
 	for _, proxy := range proxies {
-		if runtime && (proxy.Stopped || (len(start) > 0 && !slices.Contains(start, proxy.Name))) {
+		if runtime && (proxy.EffectiveStopped() || (len(start) > 0 && !slices.Contains(start, proxy.Name))) {
 			continue
 		}
 		if len(proxy.RawConfig) > 0 {
 			if proxy.WorkerID != nil && proxy.WorkerTarget == nil {
 				return ClientConfig{}, nil, fmt.Errorf("worker proxy source requires its target snapshot")
 			}
-			sources = append(sources, ProxySource{Raw: bytes.Clone(proxy.RawConfig), Format: proxy.ConfigFormat, WorkerTarget: proxy.WorkerTarget})
+			source, err := ApplyBandwidthLimitToProxySource(ProxySource{Raw: bytes.Clone(proxy.RawConfig), Format: proxy.ConfigFormat, WorkerTarget: proxy.WorkerTarget}, proxy.BandwidthLimitMbps)
+			if err != nil {
+				return ClientConfig{}, nil, fmt.Errorf("proxy %s: %w", proxy.Name, err)
+			}
+			sources = append(sources, source)
 		} else {
 			raw, err := json.Marshal(proxy.TypedConfig.Data())
 			if err != nil {
@@ -178,6 +189,10 @@ func ClientSourcesFromModels(client *models.FRPClient, proxies []*models.FRPClie
 			}
 			if proxy.TypedConfig.Data().Configurer() == nil {
 				return ClientConfig{}, nil, fmt.Errorf("proxy config is required")
+			}
+			raw, err = ApplyBandwidthLimitToTypedProxyJSON(raw, proxy.BandwidthLimitMbps)
+			if err != nil {
+				return ClientConfig{}, nil, fmt.Errorf("proxy %s: %w", proxy.Name, err)
 			}
 			source, err := json.Marshal(map[string]any{"proxies": []json.RawMessage{raw}})
 			if err != nil {

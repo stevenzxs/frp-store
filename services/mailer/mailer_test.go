@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"mime"
 	"net"
 	"strings"
 	"testing"
@@ -13,10 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSendVerificationCode(t *testing.T) {
+func startFakeSMTPServer(t *testing.T) (int, <-chan string) {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
-	defer listener.Close()
+	t.Cleanup(func() { _ = listener.Close() })
 
 	received := make(chan string, 1)
 	go func() {
@@ -63,9 +65,12 @@ func TestSendVerificationCode(t *testing.T) {
 			}
 		}
 	}()
+	return listener.Addr().(*net.TCPAddr).Port, received
+}
 
-	port := listener.Addr().(*net.TCPAddr).Port
-	err = SendVerificationCode(context.Background(), models.SmtpConfig{
+func TestSendVerificationCode(t *testing.T) {
+	port, received := startFakeSMTPServer(t)
+	err := SendVerificationCode(context.Background(), models.SmtpConfig{
 		Host: "127.0.0.1", Port: port, FromAddress: "bot@example.com",
 	}, "user@example.com", "482910")
 	require.NoError(t, err)
@@ -73,6 +78,10 @@ func TestSendVerificationCode(t *testing.T) {
 	case msg := <-received:
 		require.Contains(t, msg, "482910")
 		require.Contains(t, msg, "user@example.com")
+		require.Contains(t, msg, "Subject: FRP Panel Email Verification Code\n")
+		require.Contains(t, msg, "MIME-Version: 1.0\n")
+		require.Contains(t, msg, "Content-Type: text/plain; charset=UTF-8\n")
+		require.Contains(t, msg, "Content-Transfer-Encoding: 8bit\n")
 	case <-time.After(2 * time.Second):
 		t.Fatal("fake smtp server did not receive message")
 	}
@@ -80,6 +89,76 @@ func TestSendVerificationCode(t *testing.T) {
 	// 未配置 SMTP 主机时直接报错，不发起连接。
 	err = SendVerificationCode(context.Background(), models.SmtpConfig{}, "user@example.com", "482910")
 	require.Error(t, err)
+}
+
+func TestBuildMessageRFC2047SubjectAndUTF8Body(t *testing.T) {
+	subject := "【FRP Panel】流量已用尽 - 测试隧道"
+	body := "隧道「测试隧道」本周期出站用量：1 MB\r\n"
+	raw := string(buildMessage("user@example.com", subject, body))
+	head, gotBody, ok := strings.Cut(raw, "\r\n\r\n")
+	require.True(t, ok)
+	require.Equal(t, body, gotBody)
+	require.Contains(t, head, "To: user@example.com\r\n")
+	require.Contains(t, head, "MIME-Version: 1.0\r\n")
+	require.Contains(t, head, "Content-Type: text/plain; charset=UTF-8\r\n")
+	require.Contains(t, head, "Content-Transfer-Encoding: 8bit")
+
+	var encodedSubject string
+	for _, line := range strings.Split(head, "\r\n") {
+		if value, found := strings.CutPrefix(line, "Subject: "); found {
+			encodedSubject = value
+		}
+	}
+	require.NotEmpty(t, encodedSubject)
+	require.NotContains(t, encodedSubject, "流量")
+	for i := 0; i < len(encodedSubject); i++ {
+		require.Less(t, encodedSubject[i], byte(128), "subject header must be 7-bit clean")
+	}
+	decoded, err := new(mime.WordDecoder).DecodeHeader(encodedSubject)
+	require.NoError(t, err)
+	require.Equal(t, subject, decoded)
+}
+
+func TestBuildMessageASCIIKeepsSubjectAndHeaders(t *testing.T) {
+	raw := string(buildMessage("user@example.com", "FRP Panel SMTP Test Email", "ASCII body\r\n"))
+	require.Contains(t, raw, "Subject: FRP Panel SMTP Test Email\r\n")
+	require.Contains(t, raw, "MIME-Version: 1.0\r\n")
+	require.Contains(t, raw, "Content-Type: text/plain; charset=UTF-8\r\n")
+	require.Contains(t, raw, "Content-Transfer-Encoding: 8bit\r\n")
+	require.True(t, strings.HasSuffix(raw, "\r\n\r\nASCII body\r\n"))
+}
+
+func TestSendMailEncodesChineseSubjectOverSMTP(t *testing.T) {
+	port, received := startFakeSMTPServer(t)
+	subject := "【FRP Panel】流量已用尽 - 隧道A"
+	body := "中文正文：额度已用尽\r\n"
+	err := SendMail(context.Background(), models.SmtpConfig{
+		Host: "127.0.0.1", Port: port, FromAddress: "bot@example.com",
+	}, "user@example.com", subject, body)
+	require.NoError(t, err)
+	select {
+	case msg := <-received:
+		require.Contains(t, msg, "MIME-Version: 1.0\n")
+		require.Contains(t, msg, "Content-Type: text/plain; charset=UTF-8\n")
+		require.Contains(t, msg, "Content-Transfer-Encoding: 8bit\n")
+		require.Contains(t, msg, "中文正文：额度已用尽")
+		var encodedSubject string
+		for _, line := range strings.Split(msg, "\n") {
+			if value, found := strings.CutPrefix(line, "Subject: "); found {
+				encodedSubject = value
+			}
+		}
+		require.NotEmpty(t, encodedSubject)
+		require.NotContains(t, encodedSubject, "流量")
+		for i := 0; i < len(encodedSubject); i++ {
+			require.Less(t, encodedSubject[i], byte(128), "subject header must be 7-bit clean")
+		}
+		decoded, err := new(mime.WordDecoder).DecodeHeader(encodedSubject)
+		require.NoError(t, err)
+		require.Equal(t, subject, decoded)
+	case <-time.After(2 * time.Second):
+		t.Fatal("fake smtp server did not receive message")
+	}
 }
 
 func TestSendVerificationCodeTimesOutOnUnresponsiveServer(t *testing.T) {

@@ -228,6 +228,50 @@ export interface ConsoleTunnelItem {
      * @generated from protobuf field: int64 updated_at = 16
      */
     updatedAt: bigint;
+    /**
+     * @generated from protobuf field: int32 bandwidth_limit_mbps = 17
+     */
+    bandwidthLimitMbps: number;
+    /**
+     * @generated from protobuf field: int64 quota_bytes = 18
+     */
+    quotaBytes: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_cycle_started_at = 19
+     */
+    quotaCycleStartedAt: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_cycle_ends_at = 20
+     */
+    quotaCycleEndsAt: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_cycle_used_out_bytes = 21
+     */
+    quotaCycleUsedOutBytes: bigint;
+    /**
+     * @generated from protobuf field: int64 package_balance_bytes = 22
+     */
+    packageBalanceBytes: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_remaining_bytes = 23
+     */
+    quotaRemainingBytes: bigint;
+    /**
+     * @generated from protobuf field: bool quota_blocked = 24
+     */
+    quotaBlocked: boolean;
+    /**
+     * @generated from protobuf field: int64 quota_blocked_at = 25
+     */
+    quotaBlockedAt: bigint;
+    /**
+     * @generated from protobuf field: bool quota_unlimited = 26
+     */
+    quotaUnlimited: boolean;
+    /**
+     * @generated from protobuf field: bool stopped = 27
+     */
+    stopped: boolean;
 }
 /**
  * @generated from protobuf message api_console.ListConsoleTunnelsRequest
@@ -345,6 +389,14 @@ export interface CreateConsoleTunnelRequest {
      * @generated from protobuf field: string domain_id = 9
      */
     domainId: string;
+    /**
+     * @generated from protobuf field: int32 bandwidth_limit_mbps = 10
+     */
+    bandwidthLimitMbps: number;
+    /**
+     * @generated from protobuf field: int64 quota_bytes = 11
+     */
+    quotaBytes: bigint;
 }
 /**
  * @generated from protobuf message api_console.CreateConsoleTunnelResponse
@@ -422,6 +474,44 @@ export interface SetConsoleTunnelStoppedResponse {
      * @generated from protobuf field: api_console.ConsoleTunnelItem tunnel = 2
      */
     tunnel?: ConsoleTunnelItem;
+}
+/**
+ * @generated from protobuf message api_console.PurchaseConsoleTrafficPackageRequest
+ */
+export interface PurchaseConsoleTrafficPackageRequest {
+    /**
+     * @generated from protobuf field: string tunnel_id = 1
+     */
+    tunnelId: string;
+    /**
+     * @generated from protobuf field: string frp_client_proxy_id = 2
+     */
+    frpClientProxyId: string;
+    /**
+     * @generated from protobuf field: int64 package_bytes = 3
+     */
+    packageBytes: bigint;
+    /**
+     * @generated from protobuf field: string package_id = 4
+     */
+    packageId: string;
+}
+/**
+ * @generated from protobuf message api_console.PurchaseConsoleTrafficPackageResponse
+ */
+export interface PurchaseConsoleTrafficPackageResponse {
+    /**
+     * @generated from protobuf field: common.Status status = 1
+     */
+    status?: Status;
+    /**
+     * @generated from protobuf field: api_console.ConsoleTunnelItem tunnel = 2
+     */
+    tunnel?: ConsoleTunnelItem;
+    /**
+     * @generated from protobuf field: string message = 3
+     */
+    message: string;
 }
 /**
  * @generated from protobuf message api_console.DeleteConsoleTunnelRequest
@@ -1221,7 +1311,18 @@ class ConsoleTunnelItem$Type extends MessageType<ConsoleTunnelItem> {
             { no: 13, name: "version", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 14, name: "running_version", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 15, name: "created_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
-            { no: 16, name: "updated_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
+            { no: 16, name: "updated_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 17, name: "bandwidth_limit_mbps", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 18, name: "quota_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 19, name: "quota_cycle_started_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 20, name: "quota_cycle_ends_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 21, name: "quota_cycle_used_out_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 22, name: "package_balance_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 23, name: "quota_remaining_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 24, name: "quota_blocked", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 25, name: "quota_blocked_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 26, name: "quota_unlimited", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 27, name: "stopped", kind: "scalar", T: 8 /*ScalarType.BOOL*/ }
         ]);
     }
     create(value?: PartialMessage<ConsoleTunnelItem>): ConsoleTunnelItem {
@@ -1242,6 +1343,17 @@ class ConsoleTunnelItem$Type extends MessageType<ConsoleTunnelItem> {
         message.runningVersion = 0n;
         message.createdAt = 0n;
         message.updatedAt = 0n;
+        message.bandwidthLimitMbps = 0;
+        message.quotaBytes = 0n;
+        message.quotaCycleStartedAt = 0n;
+        message.quotaCycleEndsAt = 0n;
+        message.quotaCycleUsedOutBytes = 0n;
+        message.packageBalanceBytes = 0n;
+        message.quotaRemainingBytes = 0n;
+        message.quotaBlocked = false;
+        message.quotaBlockedAt = 0n;
+        message.quotaUnlimited = false;
+        message.stopped = false;
         if (value !== undefined)
             reflectionMergePartial<ConsoleTunnelItem>(this, message, value);
         return message;
@@ -1298,6 +1410,39 @@ class ConsoleTunnelItem$Type extends MessageType<ConsoleTunnelItem> {
                     break;
                 case /* int64 updated_at */ 16:
                     message.updatedAt = reader.int64().toBigInt();
+                    break;
+                case /* int32 bandwidth_limit_mbps */ 17:
+                    message.bandwidthLimitMbps = reader.int32();
+                    break;
+                case /* int64 quota_bytes */ 18:
+                    message.quotaBytes = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_cycle_started_at */ 19:
+                    message.quotaCycleStartedAt = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_cycle_ends_at */ 20:
+                    message.quotaCycleEndsAt = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_cycle_used_out_bytes */ 21:
+                    message.quotaCycleUsedOutBytes = reader.int64().toBigInt();
+                    break;
+                case /* int64 package_balance_bytes */ 22:
+                    message.packageBalanceBytes = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_remaining_bytes */ 23:
+                    message.quotaRemainingBytes = reader.int64().toBigInt();
+                    break;
+                case /* bool quota_blocked */ 24:
+                    message.quotaBlocked = reader.bool();
+                    break;
+                case /* int64 quota_blocked_at */ 25:
+                    message.quotaBlockedAt = reader.int64().toBigInt();
+                    break;
+                case /* bool quota_unlimited */ 26:
+                    message.quotaUnlimited = reader.bool();
+                    break;
+                case /* bool stopped */ 27:
+                    message.stopped = reader.bool();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -1359,6 +1504,39 @@ class ConsoleTunnelItem$Type extends MessageType<ConsoleTunnelItem> {
         /* int64 updated_at = 16; */
         if (message.updatedAt !== 0n)
             writer.tag(16, WireType.Varint).int64(message.updatedAt);
+        /* int32 bandwidth_limit_mbps = 17; */
+        if (message.bandwidthLimitMbps !== 0)
+            writer.tag(17, WireType.Varint).int32(message.bandwidthLimitMbps);
+        /* int64 quota_bytes = 18; */
+        if (message.quotaBytes !== 0n)
+            writer.tag(18, WireType.Varint).int64(message.quotaBytes);
+        /* int64 quota_cycle_started_at = 19; */
+        if (message.quotaCycleStartedAt !== 0n)
+            writer.tag(19, WireType.Varint).int64(message.quotaCycleStartedAt);
+        /* int64 quota_cycle_ends_at = 20; */
+        if (message.quotaCycleEndsAt !== 0n)
+            writer.tag(20, WireType.Varint).int64(message.quotaCycleEndsAt);
+        /* int64 quota_cycle_used_out_bytes = 21; */
+        if (message.quotaCycleUsedOutBytes !== 0n)
+            writer.tag(21, WireType.Varint).int64(message.quotaCycleUsedOutBytes);
+        /* int64 package_balance_bytes = 22; */
+        if (message.packageBalanceBytes !== 0n)
+            writer.tag(22, WireType.Varint).int64(message.packageBalanceBytes);
+        /* int64 quota_remaining_bytes = 23; */
+        if (message.quotaRemainingBytes !== 0n)
+            writer.tag(23, WireType.Varint).int64(message.quotaRemainingBytes);
+        /* bool quota_blocked = 24; */
+        if (message.quotaBlocked !== false)
+            writer.tag(24, WireType.Varint).bool(message.quotaBlocked);
+        /* int64 quota_blocked_at = 25; */
+        if (message.quotaBlockedAt !== 0n)
+            writer.tag(25, WireType.Varint).int64(message.quotaBlockedAt);
+        /* bool quota_unlimited = 26; */
+        if (message.quotaUnlimited !== false)
+            writer.tag(26, WireType.Varint).bool(message.quotaUnlimited);
+        /* bool stopped = 27; */
+        if (message.stopped !== false)
+            writer.tag(27, WireType.Varint).bool(message.stopped);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -1645,7 +1823,9 @@ class CreateConsoleTunnelRequest$Type extends MessageType<CreateConsoleTunnelReq
             { no: 6, name: "local_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
             { no: 7, name: "remote_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
             { no: 8, name: "idempotency_key", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 9, name: "domain_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 9, name: "domain_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 10, name: "bandwidth_limit_mbps", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 11, name: "quota_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
         ]);
     }
     create(value?: PartialMessage<CreateConsoleTunnelRequest>): CreateConsoleTunnelRequest {
@@ -1659,6 +1839,8 @@ class CreateConsoleTunnelRequest$Type extends MessageType<CreateConsoleTunnelReq
         message.remotePort = 0;
         message.idempotencyKey = "";
         message.domainId = "";
+        message.bandwidthLimitMbps = 0;
+        message.quotaBytes = 0n;
         if (value !== undefined)
             reflectionMergePartial<CreateConsoleTunnelRequest>(this, message, value);
         return message;
@@ -1694,6 +1876,12 @@ class CreateConsoleTunnelRequest$Type extends MessageType<CreateConsoleTunnelReq
                     break;
                 case /* string domain_id */ 9:
                     message.domainId = reader.string();
+                    break;
+                case /* int32 bandwidth_limit_mbps */ 10:
+                    message.bandwidthLimitMbps = reader.int32();
+                    break;
+                case /* int64 quota_bytes */ 11:
+                    message.quotaBytes = reader.int64().toBigInt();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -1734,6 +1922,12 @@ class CreateConsoleTunnelRequest$Type extends MessageType<CreateConsoleTunnelReq
         /* string domain_id = 9; */
         if (message.domainId !== "")
             writer.tag(9, WireType.LengthDelimited).string(message.domainId);
+        /* int32 bandwidth_limit_mbps = 10; */
+        if (message.bandwidthLimitMbps !== 0)
+            writer.tag(10, WireType.Varint).int32(message.bandwidthLimitMbps);
+        /* int64 quota_bytes = 11; */
+        if (message.quotaBytes !== 0n)
+            writer.tag(11, WireType.Varint).int64(message.quotaBytes);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -2037,6 +2231,138 @@ class SetConsoleTunnelStoppedResponse$Type extends MessageType<SetConsoleTunnelS
  * @generated MessageType for protobuf message api_console.SetConsoleTunnelStoppedResponse
  */
 export const SetConsoleTunnelStoppedResponse = new SetConsoleTunnelStoppedResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class PurchaseConsoleTrafficPackageRequest$Type extends MessageType<PurchaseConsoleTrafficPackageRequest> {
+    constructor() {
+        super("api_console.PurchaseConsoleTrafficPackageRequest", [
+            { no: 1, name: "tunnel_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "frp_client_proxy_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "package_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 4, name: "package_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<PurchaseConsoleTrafficPackageRequest>): PurchaseConsoleTrafficPackageRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.tunnelId = "";
+        message.frpClientProxyId = "";
+        message.packageBytes = 0n;
+        message.packageId = "";
+        if (value !== undefined)
+            reflectionMergePartial<PurchaseConsoleTrafficPackageRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: PurchaseConsoleTrafficPackageRequest): PurchaseConsoleTrafficPackageRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string tunnel_id */ 1:
+                    message.tunnelId = reader.string();
+                    break;
+                case /* string frp_client_proxy_id */ 2:
+                    message.frpClientProxyId = reader.string();
+                    break;
+                case /* int64 package_bytes */ 3:
+                    message.packageBytes = reader.int64().toBigInt();
+                    break;
+                case /* string package_id */ 4:
+                    message.packageId = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: PurchaseConsoleTrafficPackageRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string tunnel_id = 1; */
+        if (message.tunnelId !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.tunnelId);
+        /* string frp_client_proxy_id = 2; */
+        if (message.frpClientProxyId !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.frpClientProxyId);
+        /* int64 package_bytes = 3; */
+        if (message.packageBytes !== 0n)
+            writer.tag(3, WireType.Varint).int64(message.packageBytes);
+        /* string package_id = 4; */
+        if (message.packageId !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.packageId);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_console.PurchaseConsoleTrafficPackageRequest
+ */
+export const PurchaseConsoleTrafficPackageRequest = new PurchaseConsoleTrafficPackageRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class PurchaseConsoleTrafficPackageResponse$Type extends MessageType<PurchaseConsoleTrafficPackageResponse> {
+    constructor() {
+        super("api_console.PurchaseConsoleTrafficPackageResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status },
+            { no: 2, name: "tunnel", kind: "message", T: () => ConsoleTunnelItem },
+            { no: 3, name: "message", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<PurchaseConsoleTrafficPackageResponse>): PurchaseConsoleTrafficPackageResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.message = "";
+        if (value !== undefined)
+            reflectionMergePartial<PurchaseConsoleTrafficPackageResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: PurchaseConsoleTrafficPackageResponse): PurchaseConsoleTrafficPackageResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                case /* api_console.ConsoleTunnelItem tunnel */ 2:
+                    message.tunnel = ConsoleTunnelItem.internalBinaryRead(reader, reader.uint32(), options, message.tunnel);
+                    break;
+                case /* string message */ 3:
+                    message.message = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: PurchaseConsoleTrafficPackageResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* api_console.ConsoleTunnelItem tunnel = 2; */
+        if (message.tunnel)
+            ConsoleTunnelItem.internalBinaryWrite(message.tunnel, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        /* string message = 3; */
+        if (message.message !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.message);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_console.PurchaseConsoleTrafficPackageResponse
+ */
+export const PurchaseConsoleTrafficPackageResponse = new PurchaseConsoleTrafficPackageResponse$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class DeleteConsoleTunnelRequest$Type extends MessageType<DeleteConsoleTunnelRequest> {
     constructor() {

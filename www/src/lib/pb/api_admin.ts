@@ -557,6 +557,50 @@ export interface AdminTunnelItem {
      * @generated from protobuf field: int64 updated_at = 16
      */
     updatedAt: bigint;
+    /**
+     * @generated from protobuf field: int32 bandwidth_limit_mbps = 17
+     */
+    bandwidthLimitMbps: number;
+    /**
+     * @generated from protobuf field: int64 quota_bytes = 18
+     */
+    quotaBytes: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_cycle_started_at = 19
+     */
+    quotaCycleStartedAt: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_cycle_ends_at = 20
+     */
+    quotaCycleEndsAt: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_cycle_used_out_bytes = 21
+     */
+    quotaCycleUsedOutBytes: bigint;
+    /**
+     * @generated from protobuf field: int64 package_balance_bytes = 22
+     */
+    packageBalanceBytes: bigint;
+    /**
+     * @generated from protobuf field: int64 quota_remaining_bytes = 23
+     */
+    quotaRemainingBytes: bigint;
+    /**
+     * @generated from protobuf field: bool quota_blocked = 24
+     */
+    quotaBlocked: boolean;
+    /**
+     * @generated from protobuf field: int64 quota_blocked_at = 25
+     */
+    quotaBlockedAt: bigint;
+    /**
+     * @generated from protobuf field: bool quota_unlimited = 26
+     */
+    quotaUnlimited: boolean;
+    /**
+     * @generated from protobuf field: bool stopped = 27
+     */
+    stopped: boolean;
 }
 /**
  * @generated from protobuf message api_admin.ListAdminTunnelsRequest
@@ -644,6 +688,14 @@ export interface CreateAdminTunnelRequest {
      * @generated from protobuf field: string idempotency_key = 9
      */
     idempotencyKey: string;
+    /**
+     * @generated from protobuf field: int32 bandwidth_limit_mbps = 10
+     */
+    bandwidthLimitMbps: number;
+    /**
+     * @generated from protobuf field: int64 quota_bytes = 11
+     */
+    quotaBytes: bigint;
 }
 /**
  * @generated from protobuf message api_admin.CreateAdminTunnelResponse
@@ -678,6 +730,14 @@ export interface UpdateAdminTunnelRequest {
      * @generated from protobuf field: int32 local_port = 4
      */
     localPort: number;
+    /**
+     * @generated from protobuf field: optional int32 bandwidth_limit_mbps = 5
+     */
+    bandwidthLimitMbps?: number;
+    /**
+     * @generated from protobuf field: optional int64 quota_bytes = 6
+     */
+    quotaBytes?: bigint;
 }
 /**
  * @generated from protobuf message api_admin.UpdateAdminTunnelResponse
@@ -743,6 +803,52 @@ export interface DeleteAdminTunnelResponse {
      * @generated from protobuf field: optional common.Status status = 1
      */
     status?: Status;
+}
+/**
+ * @generated from protobuf message api_admin.GrantAdminTrafficPackageRequest
+ */
+export interface GrantAdminTrafficPackageRequest {
+    /**
+     * @generated from protobuf field: string id = 1
+     */
+    id: string;
+    /**
+     * @generated from protobuf field: string tunnel_id = 2
+     */
+    tunnelId: string;
+    /**
+     * @generated from protobuf field: string frp_client_proxy_id = 3
+     */
+    frpClientProxyId: string;
+    /**
+     * @generated from protobuf field: int64 package_bytes = 4
+     */
+    packageBytes: bigint;
+    /**
+     * @generated from protobuf field: string note = 5
+     */
+    note: string;
+    /**
+     * @generated from protobuf field: string package_id = 6
+     */
+    packageId: string;
+}
+/**
+ * @generated from protobuf message api_admin.GrantAdminTrafficPackageResponse
+ */
+export interface GrantAdminTrafficPackageResponse {
+    /**
+     * @generated from protobuf field: optional common.Status status = 1
+     */
+    status?: Status;
+    /**
+     * @generated from protobuf field: api_admin.AdminTunnelItem tunnel = 2
+     */
+    tunnel?: AdminTunnelItem;
+    /**
+     * @generated from protobuf field: string message = 3
+     */
+    message: string;
 }
 /**
  * @generated from protobuf message api_admin.AdminDomainItem
@@ -3716,7 +3822,18 @@ class AdminTunnelItem$Type extends MessageType<AdminTunnelItem> {
             { no: 13, name: "public_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 14, name: "version", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 15, name: "created_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
-            { no: 16, name: "updated_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
+            { no: 16, name: "updated_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 17, name: "bandwidth_limit_mbps", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 18, name: "quota_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 19, name: "quota_cycle_started_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 20, name: "quota_cycle_ends_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 21, name: "quota_cycle_used_out_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 22, name: "package_balance_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 23, name: "quota_remaining_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 24, name: "quota_blocked", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 25, name: "quota_blocked_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 26, name: "quota_unlimited", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 27, name: "stopped", kind: "scalar", T: 8 /*ScalarType.BOOL*/ }
         ]);
     }
     create(value?: PartialMessage<AdminTunnelItem>): AdminTunnelItem {
@@ -3737,6 +3854,17 @@ class AdminTunnelItem$Type extends MessageType<AdminTunnelItem> {
         message.version = 0n;
         message.createdAt = 0n;
         message.updatedAt = 0n;
+        message.bandwidthLimitMbps = 0;
+        message.quotaBytes = 0n;
+        message.quotaCycleStartedAt = 0n;
+        message.quotaCycleEndsAt = 0n;
+        message.quotaCycleUsedOutBytes = 0n;
+        message.packageBalanceBytes = 0n;
+        message.quotaRemainingBytes = 0n;
+        message.quotaBlocked = false;
+        message.quotaBlockedAt = 0n;
+        message.quotaUnlimited = false;
+        message.stopped = false;
         if (value !== undefined)
             reflectionMergePartial<AdminTunnelItem>(this, message, value);
         return message;
@@ -3793,6 +3921,39 @@ class AdminTunnelItem$Type extends MessageType<AdminTunnelItem> {
                     break;
                 case /* int64 updated_at */ 16:
                     message.updatedAt = reader.int64().toBigInt();
+                    break;
+                case /* int32 bandwidth_limit_mbps */ 17:
+                    message.bandwidthLimitMbps = reader.int32();
+                    break;
+                case /* int64 quota_bytes */ 18:
+                    message.quotaBytes = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_cycle_started_at */ 19:
+                    message.quotaCycleStartedAt = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_cycle_ends_at */ 20:
+                    message.quotaCycleEndsAt = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_cycle_used_out_bytes */ 21:
+                    message.quotaCycleUsedOutBytes = reader.int64().toBigInt();
+                    break;
+                case /* int64 package_balance_bytes */ 22:
+                    message.packageBalanceBytes = reader.int64().toBigInt();
+                    break;
+                case /* int64 quota_remaining_bytes */ 23:
+                    message.quotaRemainingBytes = reader.int64().toBigInt();
+                    break;
+                case /* bool quota_blocked */ 24:
+                    message.quotaBlocked = reader.bool();
+                    break;
+                case /* int64 quota_blocked_at */ 25:
+                    message.quotaBlockedAt = reader.int64().toBigInt();
+                    break;
+                case /* bool quota_unlimited */ 26:
+                    message.quotaUnlimited = reader.bool();
+                    break;
+                case /* bool stopped */ 27:
+                    message.stopped = reader.bool();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -3854,6 +4015,39 @@ class AdminTunnelItem$Type extends MessageType<AdminTunnelItem> {
         /* int64 updated_at = 16; */
         if (message.updatedAt !== 0n)
             writer.tag(16, WireType.Varint).int64(message.updatedAt);
+        /* int32 bandwidth_limit_mbps = 17; */
+        if (message.bandwidthLimitMbps !== 0)
+            writer.tag(17, WireType.Varint).int32(message.bandwidthLimitMbps);
+        /* int64 quota_bytes = 18; */
+        if (message.quotaBytes !== 0n)
+            writer.tag(18, WireType.Varint).int64(message.quotaBytes);
+        /* int64 quota_cycle_started_at = 19; */
+        if (message.quotaCycleStartedAt !== 0n)
+            writer.tag(19, WireType.Varint).int64(message.quotaCycleStartedAt);
+        /* int64 quota_cycle_ends_at = 20; */
+        if (message.quotaCycleEndsAt !== 0n)
+            writer.tag(20, WireType.Varint).int64(message.quotaCycleEndsAt);
+        /* int64 quota_cycle_used_out_bytes = 21; */
+        if (message.quotaCycleUsedOutBytes !== 0n)
+            writer.tag(21, WireType.Varint).int64(message.quotaCycleUsedOutBytes);
+        /* int64 package_balance_bytes = 22; */
+        if (message.packageBalanceBytes !== 0n)
+            writer.tag(22, WireType.Varint).int64(message.packageBalanceBytes);
+        /* int64 quota_remaining_bytes = 23; */
+        if (message.quotaRemainingBytes !== 0n)
+            writer.tag(23, WireType.Varint).int64(message.quotaRemainingBytes);
+        /* bool quota_blocked = 24; */
+        if (message.quotaBlocked !== false)
+            writer.tag(24, WireType.Varint).bool(message.quotaBlocked);
+        /* int64 quota_blocked_at = 25; */
+        if (message.quotaBlockedAt !== 0n)
+            writer.tag(25, WireType.Varint).int64(message.quotaBlockedAt);
+        /* bool quota_unlimited = 26; */
+        if (message.quotaUnlimited !== false)
+            writer.tag(26, WireType.Varint).bool(message.quotaUnlimited);
+        /* bool stopped = 27; */
+        if (message.stopped !== false)
+            writer.tag(27, WireType.Varint).bool(message.stopped);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -4025,7 +4219,9 @@ class CreateAdminTunnelRequest$Type extends MessageType<CreateAdminTunnelRequest
             { no: 6, name: "local_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
             { no: 7, name: "remote_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
             { no: 8, name: "domain_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 9, name: "idempotency_key", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 9, name: "idempotency_key", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 10, name: "bandwidth_limit_mbps", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 11, name: "quota_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
         ]);
     }
     create(value?: PartialMessage<CreateAdminTunnelRequest>): CreateAdminTunnelRequest {
@@ -4039,6 +4235,8 @@ class CreateAdminTunnelRequest$Type extends MessageType<CreateAdminTunnelRequest
         message.remotePort = 0;
         message.domainId = "";
         message.idempotencyKey = "";
+        message.bandwidthLimitMbps = 0;
+        message.quotaBytes = 0n;
         if (value !== undefined)
             reflectionMergePartial<CreateAdminTunnelRequest>(this, message, value);
         return message;
@@ -4074,6 +4272,12 @@ class CreateAdminTunnelRequest$Type extends MessageType<CreateAdminTunnelRequest
                     break;
                 case /* string idempotency_key */ 9:
                     message.idempotencyKey = reader.string();
+                    break;
+                case /* int32 bandwidth_limit_mbps */ 10:
+                    message.bandwidthLimitMbps = reader.int32();
+                    break;
+                case /* int64 quota_bytes */ 11:
+                    message.quotaBytes = reader.int64().toBigInt();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -4114,6 +4318,12 @@ class CreateAdminTunnelRequest$Type extends MessageType<CreateAdminTunnelRequest
         /* string idempotency_key = 9; */
         if (message.idempotencyKey !== "")
             writer.tag(9, WireType.LengthDelimited).string(message.idempotencyKey);
+        /* int32 bandwidth_limit_mbps = 10; */
+        if (message.bandwidthLimitMbps !== 0)
+            writer.tag(10, WireType.Varint).int32(message.bandwidthLimitMbps);
+        /* int64 quota_bytes = 11; */
+        if (message.quotaBytes !== 0n)
+            writer.tag(11, WireType.Varint).int64(message.quotaBytes);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -4184,7 +4394,9 @@ class UpdateAdminTunnelRequest$Type extends MessageType<UpdateAdminTunnelRequest
             { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 2, name: "expected_version", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 3, name: "local_address", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 4, name: "local_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ }
+            { no: 4, name: "local_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 5, name: "bandwidth_limit_mbps", kind: "scalar", opt: true, T: 5 /*ScalarType.INT32*/ },
+            { no: 6, name: "quota_bytes", kind: "scalar", opt: true, T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
         ]);
     }
     create(value?: PartialMessage<UpdateAdminTunnelRequest>): UpdateAdminTunnelRequest {
@@ -4214,6 +4426,12 @@ class UpdateAdminTunnelRequest$Type extends MessageType<UpdateAdminTunnelRequest
                 case /* int32 local_port */ 4:
                     message.localPort = reader.int32();
                     break;
+                case /* optional int32 bandwidth_limit_mbps */ 5:
+                    message.bandwidthLimitMbps = reader.int32();
+                    break;
+                case /* optional int64 quota_bytes */ 6:
+                    message.quotaBytes = reader.int64().toBigInt();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -4238,6 +4456,12 @@ class UpdateAdminTunnelRequest$Type extends MessageType<UpdateAdminTunnelRequest
         /* int32 local_port = 4; */
         if (message.localPort !== 0)
             writer.tag(4, WireType.Varint).int32(message.localPort);
+        /* optional int32 bandwidth_limit_mbps = 5; */
+        if (message.bandwidthLimitMbps !== undefined)
+            writer.tag(5, WireType.Varint).int32(message.bandwidthLimitMbps);
+        /* optional int64 quota_bytes = 6; */
+        if (message.quotaBytes !== undefined)
+            writer.tag(6, WireType.Varint).int64(message.quotaBytes);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -4518,6 +4742,154 @@ class DeleteAdminTunnelResponse$Type extends MessageType<DeleteAdminTunnelRespon
  * @generated MessageType for protobuf message api_admin.DeleteAdminTunnelResponse
  */
 export const DeleteAdminTunnelResponse = new DeleteAdminTunnelResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class GrantAdminTrafficPackageRequest$Type extends MessageType<GrantAdminTrafficPackageRequest> {
+    constructor() {
+        super("api_admin.GrantAdminTrafficPackageRequest", [
+            { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "tunnel_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "frp_client_proxy_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "package_bytes", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 5, name: "note", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 6, name: "package_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<GrantAdminTrafficPackageRequest>): GrantAdminTrafficPackageRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.id = "";
+        message.tunnelId = "";
+        message.frpClientProxyId = "";
+        message.packageBytes = 0n;
+        message.note = "";
+        message.packageId = "";
+        if (value !== undefined)
+            reflectionMergePartial<GrantAdminTrafficPackageRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: GrantAdminTrafficPackageRequest): GrantAdminTrafficPackageRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string id */ 1:
+                    message.id = reader.string();
+                    break;
+                case /* string tunnel_id */ 2:
+                    message.tunnelId = reader.string();
+                    break;
+                case /* string frp_client_proxy_id */ 3:
+                    message.frpClientProxyId = reader.string();
+                    break;
+                case /* int64 package_bytes */ 4:
+                    message.packageBytes = reader.int64().toBigInt();
+                    break;
+                case /* string note */ 5:
+                    message.note = reader.string();
+                    break;
+                case /* string package_id */ 6:
+                    message.packageId = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: GrantAdminTrafficPackageRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string id = 1; */
+        if (message.id !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.id);
+        /* string tunnel_id = 2; */
+        if (message.tunnelId !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.tunnelId);
+        /* string frp_client_proxy_id = 3; */
+        if (message.frpClientProxyId !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.frpClientProxyId);
+        /* int64 package_bytes = 4; */
+        if (message.packageBytes !== 0n)
+            writer.tag(4, WireType.Varint).int64(message.packageBytes);
+        /* string note = 5; */
+        if (message.note !== "")
+            writer.tag(5, WireType.LengthDelimited).string(message.note);
+        /* string package_id = 6; */
+        if (message.packageId !== "")
+            writer.tag(6, WireType.LengthDelimited).string(message.packageId);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_admin.GrantAdminTrafficPackageRequest
+ */
+export const GrantAdminTrafficPackageRequest = new GrantAdminTrafficPackageRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class GrantAdminTrafficPackageResponse$Type extends MessageType<GrantAdminTrafficPackageResponse> {
+    constructor() {
+        super("api_admin.GrantAdminTrafficPackageResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status },
+            { no: 2, name: "tunnel", kind: "message", T: () => AdminTunnelItem },
+            { no: 3, name: "message", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<GrantAdminTrafficPackageResponse>): GrantAdminTrafficPackageResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.message = "";
+        if (value !== undefined)
+            reflectionMergePartial<GrantAdminTrafficPackageResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: GrantAdminTrafficPackageResponse): GrantAdminTrafficPackageResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* optional common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                case /* api_admin.AdminTunnelItem tunnel */ 2:
+                    message.tunnel = AdminTunnelItem.internalBinaryRead(reader, reader.uint32(), options, message.tunnel);
+                    break;
+                case /* string message */ 3:
+                    message.message = reader.string();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: GrantAdminTrafficPackageResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* optional common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* api_admin.AdminTunnelItem tunnel = 2; */
+        if (message.tunnel)
+            AdminTunnelItem.internalBinaryWrite(message.tunnel, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        /* string message = 3; */
+        if (message.message !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.message);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_admin.GrantAdminTrafficPackageResponse
+ */
+export const GrantAdminTrafficPackageResponse = new GrantAdminTrafficPackageResponse$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class AdminDomainItem$Type extends MessageType<AdminDomainItem> {
     constructor() {

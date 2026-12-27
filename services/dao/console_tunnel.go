@@ -97,7 +97,7 @@ func (q *frpClientQueryImpl) ListConsoleTunnels(user models.UserInfo, filter Con
 			base = base.Where("frp_clients.agent_id = ?", filter.DeviceID)
 		}
 		if filter.StatusKind == "stopped" {
-			base = base.Where("frp_client_proxies.stopped = ?", true)
+			base = base.Where("(frp_client_proxies.stopped = ? OR frp_client_proxies.quota_blocked = ?)", true, true)
 		}
 		if err := base.Count(&total).Error; err != nil {
 			return err

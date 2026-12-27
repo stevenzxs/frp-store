@@ -9,7 +9,9 @@ import {
   CopyIcon,
   DownloadIcon,
   EyeIcon,
+  GiftIcon,
   LayoutGridIcon,
+  PencilIcon,
   PlusIcon,
   TableIcon,
   Trash2Icon,
@@ -46,7 +48,12 @@ import {
   AdminRowAction,
   AdminToolbar,
 } from "./admin-ui"
-import { AdminTunnelStatusBadge } from "./admin-status"
+import {
+  AdminTunnelQuotaCell,
+  AdminTunnelStatusCell,
+  TunnelEditDialog,
+  TunnelGrantDialog,
+} from "./tunnel-quota"
 import { useAdminListQuery } from "@/hooks/use-admin-list-query"
 import { $session } from "@/lib/api/session"
 import { resolveSessionPermissions } from "@/lib/authz"
@@ -60,6 +67,19 @@ import type { AdminTunnelItem } from "@/lib/api/admin"
 import { copyText } from "@/lib/clipboard"
 import { exportCsv, formatRelativeTime } from "@/lib/admin/format"
 import { notifyFailure, notifySuccess } from "@/lib/notify"
+import { useTunnelPlans } from "@/lib/query/platform"
+import {
+  formatBandwidthLimit,
+  formatQuotaBytes,
+  formatQuotaLimit,
+  formatQuotaTime,
+  quotaCycleDays,
+  quotaStatusText,
+  isTunnelManuallyStopped,
+  tunnelBandwidthOptions,
+  tunnelQuotaOptions,
+} from "@/lib/traffic-quota"
+import type { Locale } from "@/i18n"
 
 const protocols = ["tcp", "udp", "http", "https"] as const
 
@@ -88,10 +108,16 @@ function TunnelCreateDialog({
   const { t } = useTranslation()
   const mutations = useAdminTunnelMutations()
   const options = useAdminOptions()
+  const plans = useTunnelPlans()
+  const cycleDays = quotaCycleDays(plans.data)
+  const bandwidthOptions = tunnelBandwidthOptions(plans.data, t)
+  const quotaOptions = tunnelQuotaOptions(plans.data, t)
   const [protocol, setProtocol] = useState<(typeof protocols)[number]>("tcp")
   const [userId, setUserId] = useState("")
   const [nodeId, setNodeId] = useState("")
   const [domainId, setDomainId] = useState("")
+  const [bandwidthLimitMbps, setBandwidthLimitMbps] = useState("0")
+  const [quotaBytes, setQuotaBytes] = useState("0")
   const pending = mutations.create.isPending
   const isWeb = protocol === "http" || protocol === "https"
   const users = options.data?.users ?? []
@@ -111,6 +137,8 @@ function TunnelCreateDialog({
         localPort: Number(form.get("localPort") ?? 0),
         remotePort: isWeb ? 0 : Number(form.get("remotePort") ?? 0),
         domainId: isWeb ? domainId : "",
+        bandwidthLimitMbps: Number(bandwidthLimitMbps),
+        quotaBytes: BigInt(quotaBytes || "0"),
         idempotencyKey: crypto.randomUUID(),
       })
       notifySuccess(t("admin.tunnels.created"))
@@ -303,6 +331,83 @@ function TunnelCreateDialog({
                 />
               </Field>
             )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field data-disabled={pending}>
+                <FieldLabel className="text-ui">
+                  {t("quota.bandwidthLimit")}
+                </FieldLabel>
+                <Select
+                  items={bandwidthOptions}
+                  value={bandwidthLimitMbps}
+                  readOnly={pending}
+                  onValueChange={(value) => {
+                    if (value !== null) setBandwidthLimitMbps(value)
+                  }}
+                >
+                  <SelectTrigger
+                    className="w-full"
+                    aria-label={t("quota.bandwidthLimit")}
+                  >
+                    <SelectValue>
+                      {bandwidthOptions.find(
+                        (option) => option.value === bandwidthLimitMbps
+                      )?.label ?? t("quota.unlimitedBandwidth")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {bandwidthOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field data-disabled={pending}>
+                <FieldLabel className="text-ui">
+                  {t("quota.quotaLimit")}
+                </FieldLabel>
+                <Select
+                  items={quotaOptions}
+                  value={quotaBytes}
+                  readOnly={pending}
+                  onValueChange={(value) => {
+                    if (value !== null) setQuotaBytes(value)
+                  }}
+                >
+                  <SelectTrigger
+                    className="w-full"
+                    aria-label={t("quota.quotaLimit")}
+                  >
+                    <SelectValue>
+                      {quotaOptions.find(
+                        (option) => option.value === quotaBytes
+                      )?.label ?? t("quota.unlimitedTraffic")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {quotaOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+            <p className="text-ui color-muted">
+              {t("console.create.trafficHint", { days: cycleDays })}
+            </p>
+            {plans.error && (
+              <RequestError
+                error={plans.error}
+                onRetry={() => void plans.refetch()}
+              />
+            )}
           </FieldGroup>
           {mutations.create.error != null && (
             <RequestError error={mutations.create.error} />
@@ -334,8 +439,21 @@ function TunnelViewDialog({
   tunnel?: AdminTunnelItem
   onOpenChange: (open: boolean) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage as Locale
+  const plans = useTunnelPlans()
+  const cycleDays = quotaCycleDays(plans.data)
   if (!tunnel) return null
+  const unlimited = tunnel.quotaUnlimited || tunnel.quotaBytes <= 0n
+  const cycleRange =
+    !unlimited &&
+    tunnel.quotaCycleStartedAt > 0n &&
+    tunnel.quotaCycleEndsAt > 0n
+      ? t("quota.cycleRange", {
+          start: formatQuotaTime(tunnel.quotaCycleStartedAt, locale),
+          end: formatQuotaTime(tunnel.quotaCycleEndsAt, locale),
+        })
+      : "—"
   const rows = [
     [t("admin.tunnels.fields.name"), tunnel.name],
     [t("admin.tunnels.fields.id"), tunnel.id],
@@ -344,6 +462,25 @@ function TunnelViewDialog({
     [t("admin.tunnels.fields.node"), tunnel.nodeName || "—"],
     [t("admin.tunnels.fields.publicEntry"), entryOf(tunnel)],
     [t("admin.tunnels.fields.localTarget"), targetOf(tunnel)],
+    [t("quota.bandwidthLimit"), formatBandwidthLimit(tunnel.bandwidthLimitMbps, t)],
+    [t("quota.quotaLimit"), formatQuotaLimit(tunnel.quotaBytes, unlimited, cycleDays, t)],
+    [
+      t("quota.usedOut"),
+      unlimited ? "—" : formatQuotaBytes(tunnel.quotaCycleUsedOutBytes),
+    ],
+    [
+      t("quota.remaining"),
+      unlimited ? t("quota.unlimitedTraffic") : formatQuotaBytes(tunnel.quotaRemainingBytes),
+    ],
+    [t("quota.packageBalance"), formatQuotaBytes(tunnel.packageBalanceBytes)],
+    [t("quota.cycle"), cycleRange],
+    [
+      t("quota.status"),
+      quotaStatusText(
+        { quotaBlocked: tunnel.quotaBlocked, stopped: tunnel.stopped },
+        t
+      ),
+    ],
     [t("admin.tunnels.columns.updatedAt"), formatRelativeTime(tunnel.updatedAt, t)],
   ] as const
   return (
@@ -369,10 +506,13 @@ function TunnelViewDialog({
 }
 
 export function AdminTunnelsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage as Locale
   const [params, setParams] = useSearchParams()
   const view = params.get("view") === "cards" ? "cards" : "table"
   const list = useAdminListQuery(view === "cards" ? 8 : 20)
+  const plans = useTunnelPlans()
+  const cycleDays = quotaCycleDays(plans.data)
   const session = useStore($session)
   const permissions = resolveSessionPermissions(session)
   const can = (code: string) => permissions.buttonCodes.has(code)
@@ -390,6 +530,8 @@ export function AdminTunnelsPage() {
   const [deleteError, setDeleteError] = useState<unknown>()
   const [toggleTunnel, setToggleTunnel] = useState<AdminTunnelItem | undefined>()
   const [toggleError, setToggleError] = useState<unknown>()
+  const [editTunnel, setEditTunnel] = useState<AdminTunnelItem | undefined>()
+  const [grantTunnel, setGrantTunnel] = useState<AdminTunnelItem | undefined>()
   const [exporting, setExporting] = useState(false)
 
   const protocolOptions = useMemo(
@@ -449,17 +591,39 @@ export function AdminTunnelsPage() {
           t("admin.tunnels.columns.status"),
           t("admin.tunnels.columns.publicEntry"),
           t("admin.tunnels.columns.localTarget"),
+          t("admin.tunnels.columns.quota"),
+          t("quota.usedOut"),
+          t("quota.remaining"),
+          t("quota.packageBalance"),
+          t("quota.nextReset"),
+          t("quota.status"),
           t("admin.tunnels.columns.updatedAt"),
         ],
-        all.tunnels.map((tunnel) => [
-          tunnel.name,
-          tunnel.protocol.toUpperCase(),
-          tunnel.userName,
-          tunnel.status,
-          entryOf(tunnel),
-          targetOf(tunnel),
-          tunnel.updatedAt,
-        ])
+        all.tunnels.map((tunnel) => {
+          const unlimited = tunnel.quotaUnlimited || tunnel.quotaBytes <= 0n
+          return [
+            tunnel.name,
+            tunnel.protocol.toUpperCase(),
+            tunnel.userName,
+            tunnel.status,
+            entryOf(tunnel),
+            targetOf(tunnel),
+            `${formatBandwidthLimit(tunnel.bandwidthLimitMbps, t)} · ${formatQuotaLimit(tunnel.quotaBytes, unlimited, cycleDays, t)}`,
+            unlimited ? "—" : formatQuotaBytes(tunnel.quotaCycleUsedOutBytes),
+            unlimited
+              ? t("quota.unlimitedTraffic")
+              : formatQuotaBytes(tunnel.quotaRemainingBytes),
+            formatQuotaBytes(tunnel.packageBalanceBytes),
+            unlimited
+              ? "—"
+              : formatQuotaTime(tunnel.quotaCycleEndsAt, locale),
+            quotaStatusText(
+              { quotaBlocked: tunnel.quotaBlocked, stopped: tunnel.stopped },
+              t
+            ),
+            tunnel.updatedAt,
+          ]
+        })
       )
       notifySuccess(t("admin.common.exported"))
     } catch (error) {
@@ -473,7 +637,7 @@ export function AdminTunnelsPage() {
     if (!toggleTunnel) return
     setToggleError(undefined)
     try {
-      const stopped = toggleTunnel.status !== "stopped"
+      const stopped = !isTunnelManuallyStopped(toggleTunnel)
       await mutations.toggle.mutateAsync({ id: toggleTunnel.id, stopped })
       notifySuccess(
         stopped ? t("admin.tunnels.disabled") : t("admin.tunnels.enabled")
@@ -485,6 +649,7 @@ export function AdminTunnelsPage() {
   }
 
   function actionsFor(tunnel: AdminTunnelItem) {
+    const manuallyStopped = isTunnelManuallyStopped(tunnel)
     return (
       <div className="flex items-center justify-end gap-1.5">
         {can("admin:tunnel:view") && (
@@ -503,12 +668,26 @@ export function AdminTunnelsPage() {
         )}
         {can("admin:tunnel:toggle-status") && (
           <AdminRowAction
+            label={t("admin.tunnels.actions.edit")}
+            icon={PencilIcon}
+            onClick={() => setEditTunnel(tunnel)}
+          />
+        )}
+        {can("admin:tunnel:toggle-status") && (
+          <AdminRowAction
+            label={t("admin.tunnels.actions.grant")}
+            icon={GiftIcon}
+            onClick={() => setGrantTunnel(tunnel)}
+          />
+        )}
+        {can("admin:tunnel:toggle-status") && (
+          <AdminRowAction
             label={
-              tunnel.status === "stopped"
+              manuallyStopped
                 ? t("admin.tunnels.actions.enable")
                 : t("admin.tunnels.actions.disable")
             }
-            icon={tunnel.status === "stopped" ? CircleCheckIcon : BanIcon}
+            icon={manuallyStopped ? CircleCheckIcon : BanIcon}
             onClick={() => {
               setToggleError(undefined)
               setToggleTunnel(tunnel)
@@ -551,7 +730,14 @@ export function AdminTunnelsPage() {
     {
       id: "status",
       header: t("admin.tunnels.columns.status"),
-      cell: (tunnel) => <AdminTunnelStatusBadge status={tunnel.status} />,
+      cell: (tunnel) => <AdminTunnelStatusCell tunnel={tunnel} />,
+    },
+    {
+      id: "quota",
+      header: t("admin.tunnels.columns.quota"),
+      cell: (tunnel) => (
+        <AdminTunnelQuotaCell tunnel={tunnel} cycleDays={cycleDays} />
+      ),
     },
     {
       id: "publicEntry",
@@ -704,7 +890,7 @@ export function AdminTunnelsPage() {
                           {tunnel.protocol.toUpperCase()} · {tunnel.id}
                         </span>
                       </div>
-                      <AdminTunnelStatusBadge status={tunnel.status} />
+                      <AdminTunnelStatusCell tunnel={tunnel} />
                     </div>
                     <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-y-1.5 text-ui">
                       <dt className="color-muted">{t("admin.tunnels.columns.owner")}</dt>
@@ -718,6 +904,7 @@ export function AdminTunnelsPage() {
                       <dt className="color-muted">{t("admin.tunnels.columns.localTarget")}</dt>
                       <dd className="min-w-0 truncate">{targetOf(tunnel)}</dd>
                     </dl>
+                    <AdminTunnelQuotaCell tunnel={tunnel} cycleDays={cycleDays} />
                     <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
                       <span className="text-ui color-muted">
                         {t("admin.tunnels.updatedAt", {
@@ -782,6 +969,20 @@ export function AdminTunnelsPage() {
           onOpenChange={() => setViewTunnel(undefined)}
         />
       )}
+      {editTunnel && (
+        <TunnelEditDialog
+          key={editTunnel.id}
+          tunnel={editTunnel}
+          onClose={() => setEditTunnel(undefined)}
+        />
+      )}
+      {grantTunnel && (
+        <TunnelGrantDialog
+          key={grantTunnel.id}
+          tunnel={grantTunnel}
+          onClose={() => setGrantTunnel(undefined)}
+        />
+      )}
       <AdminConfirmDialog
         open={!!deleteTunnel}
         title={t("admin.tunnels.deleteTitle", { name: deleteTunnel?.name ?? "" })}
@@ -811,17 +1012,17 @@ export function AdminTunnelsPage() {
       <AdminConfirmDialog
         open={!!toggleTunnel}
         title={
-          toggleTunnel?.status === "stopped"
+          toggleTunnel && isTunnelManuallyStopped(toggleTunnel)
             ? t("admin.tunnels.enableTitle", { name: toggleTunnel?.name ?? "" })
             : t("admin.tunnels.disableTitle", { name: toggleTunnel?.name ?? "" })
         }
         description={
-          toggleTunnel?.status === "stopped"
+          toggleTunnel && isTunnelManuallyStopped(toggleTunnel)
             ? t("admin.tunnels.enableDescription")
             : t("admin.tunnels.disableDescription")
         }
         confirmLabel={
-          toggleTunnel?.status === "stopped"
+          toggleTunnel && isTunnelManuallyStopped(toggleTunnel)
             ? t("admin.tunnels.actions.enable")
             : t("admin.tunnels.actions.disable")
         }

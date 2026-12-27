@@ -41,6 +41,8 @@ import {
   GetAdminOverviewRequest,
   GetAdminOverviewResponse,
   GetAdminSettingsRequest,
+  GrantAdminTrafficPackageRequest,
+  GrantAdminTrafficPackageResponse,
   InstallAdminNodeRequest,
   InstallAdminNodeResponse,
   GetRoleButtonPermissionsRequest,
@@ -331,6 +333,17 @@ function normalizeTunnel(raw: PbAdminTunnelItem): AdminTunnelItem {
     version: raw.version ?? 0n,
     createdAt: raw.createdAt ?? 0n,
     updatedAt: raw.updatedAt ?? 0n,
+    bandwidthLimitMbps: raw.bandwidthLimitMbps ?? 0,
+    quotaBytes: raw.quotaBytes ?? 0n,
+    quotaCycleStartedAt: raw.quotaCycleStartedAt ?? 0n,
+    quotaCycleEndsAt: raw.quotaCycleEndsAt ?? 0n,
+    quotaCycleUsedOutBytes: raw.quotaCycleUsedOutBytes ?? 0n,
+    packageBalanceBytes: raw.packageBalanceBytes ?? 0n,
+    quotaRemainingBytes: raw.quotaRemainingBytes ?? 0n,
+    quotaBlocked: raw.quotaBlocked ?? false,
+    quotaBlockedAt: raw.quotaBlockedAt ?? 0n,
+    quotaUnlimited: raw.quotaUnlimited ?? (raw.quotaBytes ?? 0n) <= 0n,
+    stopped: raw.stopped ?? false,
   }
 }
 
@@ -730,6 +743,8 @@ export async function createAdminTunnel(input: {
   localPort: number
   remotePort?: number
   domainId?: string
+  bandwidthLimitMbps?: number
+  quotaBytes?: bigint | number
   idempotencyKey: string
 }) {
   const userId = parseBigIntId(input.userId)
@@ -748,29 +763,72 @@ export async function createAdminTunnel(input: {
       remotePort: input.remotePort ?? 0,
       domainId: input.domainId ?? "",
       idempotencyKey: input.idempotencyKey,
+      bandwidthLimitMbps: input.bandwidthLimitMbps ?? 0,
+      quotaBytes: toBigIntBytes(input.quotaBytes),
     }
   )
   return normalizeTunnel(response.tunnel ?? ({} as PbAdminTunnelItem))
 }
 
+function toBigIntBytes(value: bigint | number | undefined): bigint {
+  if (typeof value === "bigint") return value
+  if (typeof value === "number" && Number.isFinite(value) && value > 0)
+    return BigInt(Math.trunc(value))
+  return 0n
+}
+
 export async function updateAdminTunnel(input: {
   id: string
-  localAddress: string
-  localPort: number
+  localAddress?: string
+  localPort?: number
+  bandwidthLimitMbps?: number
+  quotaBytes?: bigint | number
 }) {
+  const payload: UpdateAdminTunnelRequest = {
+    id: input.id,
+    localAddress: input.localAddress ?? "",
+    localPort: input.localPort ?? 0,
+    expectedVersion: 0n,
+  }
+  if (input.bandwidthLimitMbps !== undefined)
+    payload.bandwidthLimitMbps = input.bandwidthLimitMbps
+  if (input.quotaBytes !== undefined)
+    payload.quotaBytes = toBigIntBytes(input.quotaBytes)
   const response = await request(
     "/api/v2/admin/tunnels/update",
     "POST",
     UpdateAdminTunnelRequest,
     UpdateAdminTunnelResponse,
-    {
-      id: input.id,
-      localAddress: input.localAddress,
-      localPort: input.localPort,
-      expectedVersion: 0n,
-    }
+    payload
   )
   return normalizeTunnel(response.tunnel ?? ({} as PbAdminTunnelItem))
+}
+
+export async function grantAdminTrafficPackage(input: {
+  tunnelId?: string
+  frpClientProxyId?: string
+  packageId?: string
+  packageBytes?: bigint | number
+  note?: string
+}) {
+  const response = await request(
+    "/api/v2/admin/tunnels/traffic-packages/grant",
+    "POST",
+    GrantAdminTrafficPackageRequest,
+    GrantAdminTrafficPackageResponse,
+    {
+      id: "",
+      tunnelId: input.tunnelId ?? "",
+      frpClientProxyId: input.frpClientProxyId ?? "",
+      packageId: input.packageId ?? "",
+      packageBytes: toBigIntBytes(input.packageBytes),
+      note: input.note ?? "",
+    }
+  )
+  return {
+    tunnel: normalizeTunnel(response.tunnel ?? ({} as PbAdminTunnelItem)),
+    message: response.message ?? "",
+  }
 }
 
 export async function setAdminTunnelStopped(id: string, stopped: boolean) {

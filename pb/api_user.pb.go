@@ -1557,6 +1557,330 @@ func (x *PublicNodesResponse) GetNodes() []*PublicNodeItem {
 	return nil
 }
 
+type TunnelPlanBandwidthOption struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Mbps          int32                  `protobuf:"varint,1,opt,name=mbps,proto3" json:"mbps,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TunnelPlanBandwidthOption) Reset() {
+	*x = TunnelPlanBandwidthOption{}
+	mi := &file_api_user_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TunnelPlanBandwidthOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TunnelPlanBandwidthOption) ProtoMessage() {}
+
+func (x *TunnelPlanBandwidthOption) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TunnelPlanBandwidthOption.ProtoReflect.Descriptor instead.
+func (*TunnelPlanBandwidthOption) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *TunnelPlanBandwidthOption) GetMbps() int32 {
+	if x != nil {
+		return x.Mbps
+	}
+	return 0
+}
+
+func (x *TunnelPlanBandwidthOption) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type TunnelPlanQuotaOption struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bytes         int64                  `protobuf:"varint,1,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	Gb            int32                  `protobuf:"varint,2,opt,name=gb,proto3" json:"gb,omitempty"`
+	Label         string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TunnelPlanQuotaOption) Reset() {
+	*x = TunnelPlanQuotaOption{}
+	mi := &file_api_user_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TunnelPlanQuotaOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TunnelPlanQuotaOption) ProtoMessage() {}
+
+func (x *TunnelPlanQuotaOption) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TunnelPlanQuotaOption.ProtoReflect.Descriptor instead.
+func (*TunnelPlanQuotaOption) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *TunnelPlanQuotaOption) GetBytes() int64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
+func (x *TunnelPlanQuotaOption) GetGb() int32 {
+	if x != nil {
+		return x.Gb
+	}
+	return 0
+}
+
+func (x *TunnelPlanQuotaOption) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type TunnelTrafficPackageOption struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Bytes         int64                  `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	Gb            int32                  `protobuf:"varint,3,opt,name=gb,proto3" json:"gb,omitempty"`
+	Label         string                 `protobuf:"bytes,4,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TunnelTrafficPackageOption) Reset() {
+	*x = TunnelTrafficPackageOption{}
+	mi := &file_api_user_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TunnelTrafficPackageOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TunnelTrafficPackageOption) ProtoMessage() {}
+
+func (x *TunnelTrafficPackageOption) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TunnelTrafficPackageOption.ProtoReflect.Descriptor instead.
+func (*TunnelTrafficPackageOption) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *TunnelTrafficPackageOption) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *TunnelTrafficPackageOption) GetBytes() int64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
+func (x *TunnelTrafficPackageOption) GetGb() int32 {
+	if x != nil {
+		return x.Gb
+	}
+	return 0
+}
+
+func (x *TunnelTrafficPackageOption) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type GetTunnelPlansRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTunnelPlansRequest) Reset() {
+	*x = GetTunnelPlansRequest{}
+	mi := &file_api_user_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTunnelPlansRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTunnelPlansRequest) ProtoMessage() {}
+
+func (x *GetTunnelPlansRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTunnelPlansRequest.ProtoReflect.Descriptor instead.
+func (*GetTunnelPlansRequest) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{23}
+}
+
+type GetTunnelPlansResponse struct {
+	state            protoimpl.MessageState        `protogen:"open.v1"`
+	Status           *Status                       `protobuf:"bytes,1,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	BandwidthOptions []*TunnelPlanBandwidthOption  `protobuf:"bytes,2,rep,name=bandwidth_options,json=bandwidthOptions,proto3" json:"bandwidth_options,omitempty"`
+	QuotaOptions     []*TunnelPlanQuotaOption      `protobuf:"bytes,3,rep,name=quota_options,json=quotaOptions,proto3" json:"quota_options,omitempty"`
+	PackageOptions   []*TunnelTrafficPackageOption `protobuf:"bytes,4,rep,name=package_options,json=packageOptions,proto3" json:"package_options,omitempty"`
+	QuotaCycleDays   int32                         `protobuf:"varint,5,opt,name=quota_cycle_days,json=quotaCycleDays,proto3" json:"quota_cycle_days,omitempty"`
+	MinPackageBytes  int64                         `protobuf:"varint,6,opt,name=min_package_bytes,json=minPackageBytes,proto3" json:"min_package_bytes,omitempty"`
+	MaxPackageBytes  int64                         `protobuf:"varint,7,opt,name=max_package_bytes,json=maxPackageBytes,proto3" json:"max_package_bytes,omitempty"`
+	MaxBandwidthMbps int32                         `protobuf:"varint,8,opt,name=max_bandwidth_mbps,json=maxBandwidthMbps,proto3" json:"max_bandwidth_mbps,omitempty"`
+	Note             string                        `protobuf:"bytes,9,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *GetTunnelPlansResponse) Reset() {
+	*x = GetTunnelPlansResponse{}
+	mi := &file_api_user_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTunnelPlansResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTunnelPlansResponse) ProtoMessage() {}
+
+func (x *GetTunnelPlansResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTunnelPlansResponse.ProtoReflect.Descriptor instead.
+func (*GetTunnelPlansResponse) Descriptor() ([]byte, []int) {
+	return file_api_user_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetTunnelPlansResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *GetTunnelPlansResponse) GetBandwidthOptions() []*TunnelPlanBandwidthOption {
+	if x != nil {
+		return x.BandwidthOptions
+	}
+	return nil
+}
+
+func (x *GetTunnelPlansResponse) GetQuotaOptions() []*TunnelPlanQuotaOption {
+	if x != nil {
+		return x.QuotaOptions
+	}
+	return nil
+}
+
+func (x *GetTunnelPlansResponse) GetPackageOptions() []*TunnelTrafficPackageOption {
+	if x != nil {
+		return x.PackageOptions
+	}
+	return nil
+}
+
+func (x *GetTunnelPlansResponse) GetQuotaCycleDays() int32 {
+	if x != nil {
+		return x.QuotaCycleDays
+	}
+	return 0
+}
+
+func (x *GetTunnelPlansResponse) GetMinPackageBytes() int64 {
+	if x != nil {
+		return x.MinPackageBytes
+	}
+	return 0
+}
+
+func (x *GetTunnelPlansResponse) GetMaxPackageBytes() int64 {
+	if x != nil {
+		return x.MaxPackageBytes
+	}
+	return 0
+}
+
+func (x *GetTunnelPlansResponse) GetMaxBandwidthMbps() int32 {
+	if x != nil {
+		return x.MaxBandwidthMbps
+	}
+	return 0
+}
+
+func (x *GetTunnelPlansResponse) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
 var File_api_user_proto protoreflect.FileDescriptor
 
 const file_api_user_proto_rawDesc = "" +
@@ -1737,6 +2061,30 @@ const file_api_user_proto_rawDesc = "" +
 	"\x13PublicNodesResponse\x12+\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12.\n" +
 	"\x05nodes\x18\x02 \x03(\v2\x18.api_user.PublicNodeItemR\x05nodesB\t\n" +
+	"\a_status\"E\n" +
+	"\x19TunnelPlanBandwidthOption\x12\x12\n" +
+	"\x04mbps\x18\x01 \x01(\x05R\x04mbps\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\"S\n" +
+	"\x15TunnelPlanQuotaOption\x12\x14\n" +
+	"\x05bytes\x18\x01 \x01(\x03R\x05bytes\x12\x0e\n" +
+	"\x02gb\x18\x02 \x01(\x05R\x02gb\x12\x14\n" +
+	"\x05label\x18\x03 \x01(\tR\x05label\"h\n" +
+	"\x1aTunnelTrafficPackageOption\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x12\x0e\n" +
+	"\x02gb\x18\x03 \x01(\x05R\x02gb\x12\x14\n" +
+	"\x05label\x18\x04 \x01(\tR\x05label\"\x17\n" +
+	"\x15GetTunnelPlansRequest\"\xfb\x03\n" +
+	"\x16GetTunnelPlansResponse\x12+\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusH\x00R\x06status\x88\x01\x01\x12P\n" +
+	"\x11bandwidth_options\x18\x02 \x03(\v2#.api_user.TunnelPlanBandwidthOptionR\x10bandwidthOptions\x12D\n" +
+	"\rquota_options\x18\x03 \x03(\v2\x1f.api_user.TunnelPlanQuotaOptionR\fquotaOptions\x12M\n" +
+	"\x0fpackage_options\x18\x04 \x03(\v2$.api_user.TunnelTrafficPackageOptionR\x0epackageOptions\x12(\n" +
+	"\x10quota_cycle_days\x18\x05 \x01(\x05R\x0equotaCycleDays\x12*\n" +
+	"\x11min_package_bytes\x18\x06 \x01(\x03R\x0fminPackageBytes\x12*\n" +
+	"\x11max_package_bytes\x18\a \x01(\x03R\x0fmaxPackageBytes\x12,\n" +
+	"\x12max_bandwidth_mbps\x18\b \x01(\x05R\x10maxBandwidthMbps\x12\x12\n" +
+	"\x04note\x18\t \x01(\tR\x04noteB\t\n" +
 	"\a_statusB\aZ\x05../pbb\x06proto3"
 
 var (
@@ -1751,7 +2099,7 @@ func file_api_user_proto_rawDescGZIP() []byte {
 	return file_api_user_proto_rawDescData
 }
 
-var file_api_user_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_api_user_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_api_user_proto_goTypes = []any{
 	(*GetUserInfoRequest)(nil),          // 0: api_user.GetUserInfoRequest
 	(*GetUserInfoResponse)(nil),         // 1: api_user.GetUserInfoResponse
@@ -1773,45 +2121,54 @@ var file_api_user_proto_goTypes = []any{
 	(*GetPlatformOverviewResponse)(nil), // 17: api_user.GetPlatformOverviewResponse
 	(*PublicNodeItem)(nil),              // 18: api_user.PublicNodeItem
 	(*PublicNodesResponse)(nil),         // 19: api_user.PublicNodesResponse
-	(*Status)(nil),                      // 20: common.Status
-	(*User)(nil),                        // 21: common.User
-	(*GetFRPClientRuntimeResponse)(nil), // 22: api_frp.GetFRPClientRuntimeResponse
-	(*GetFRPServerRuntimeResponse)(nil), // 23: api_frp.GetFRPServerRuntimeResponse
-	(*GetWorkerRuntimeResponse)(nil),    // 24: api_worker.GetWorkerRuntimeResponse
-	(*WireGuardRuntimeSummary)(nil),     // 25: wireguard.WireGuardRuntimeSummary
-	(*AgentInfo)(nil),                   // 26: types_agent.AgentInfo
-	(*GeoLocation)(nil),                 // 27: common.GeoLocation
+	(*TunnelPlanBandwidthOption)(nil),   // 20: api_user.TunnelPlanBandwidthOption
+	(*TunnelPlanQuotaOption)(nil),       // 21: api_user.TunnelPlanQuotaOption
+	(*TunnelTrafficPackageOption)(nil),  // 22: api_user.TunnelTrafficPackageOption
+	(*GetTunnelPlansRequest)(nil),       // 23: api_user.GetTunnelPlansRequest
+	(*GetTunnelPlansResponse)(nil),      // 24: api_user.GetTunnelPlansResponse
+	(*Status)(nil),                      // 25: common.Status
+	(*User)(nil),                        // 26: common.User
+	(*GetFRPClientRuntimeResponse)(nil), // 27: api_frp.GetFRPClientRuntimeResponse
+	(*GetFRPServerRuntimeResponse)(nil), // 28: api_frp.GetFRPServerRuntimeResponse
+	(*GetWorkerRuntimeResponse)(nil),    // 29: api_worker.GetWorkerRuntimeResponse
+	(*WireGuardRuntimeSummary)(nil),     // 30: wireguard.WireGuardRuntimeSummary
+	(*AgentInfo)(nil),                   // 31: types_agent.AgentInfo
+	(*GeoLocation)(nil),                 // 32: common.GeoLocation
 }
 var file_api_user_proto_depIdxs = []int32{
-	20, // 0: api_user.GetUserInfoResponse.status:type_name -> common.Status
-	21, // 1: api_user.GetUserInfoResponse.user_info:type_name -> common.User
-	20, // 2: api_user.ChangePasswordResponse.status:type_name -> common.Status
-	21, // 3: api_user.UpdateUserInfoRequest.user_info:type_name -> common.User
-	20, // 4: api_user.UpdateUserInfoResponse.status:type_name -> common.Status
-	20, // 5: api_user.GetPlatformInfoResponse.status:type_name -> common.Status
-	20, // 6: api_user.GetOverviewTrafficResponse.status:type_name -> common.Status
+	25, // 0: api_user.GetUserInfoResponse.status:type_name -> common.Status
+	26, // 1: api_user.GetUserInfoResponse.user_info:type_name -> common.User
+	25, // 2: api_user.ChangePasswordResponse.status:type_name -> common.Status
+	26, // 3: api_user.UpdateUserInfoRequest.user_info:type_name -> common.User
+	25, // 4: api_user.UpdateUserInfoResponse.status:type_name -> common.Status
+	25, // 5: api_user.GetPlatformInfoResponse.status:type_name -> common.Status
+	25, // 6: api_user.GetOverviewTrafficResponse.status:type_name -> common.Status
 	8,  // 7: api_user.GetOverviewTrafficResponse.buckets:type_name -> api_user.OverviewTrafficBucket
 	9,  // 8: api_user.GetOverviewTrafficResponse.top_services:type_name -> api_user.OverviewTopService
-	22, // 9: api_user.OverviewClient.report:type_name -> api_frp.GetFRPClientRuntimeResponse
-	23, // 10: api_user.OverviewServer.report:type_name -> api_frp.GetFRPServerRuntimeResponse
-	24, // 11: api_user.OverviewWorkerDeployment.report:type_name -> api_worker.GetWorkerRuntimeResponse
-	25, // 12: api_user.OverviewInterface.summary:type_name -> wireguard.WireGuardRuntimeSummary
-	20, // 13: api_user.GetPlatformOverviewResponse.status:type_name -> common.Status
-	26, // 14: api_user.GetPlatformOverviewResponse.agents:type_name -> types_agent.AgentInfo
+	27, // 9: api_user.OverviewClient.report:type_name -> api_frp.GetFRPClientRuntimeResponse
+	28, // 10: api_user.OverviewServer.report:type_name -> api_frp.GetFRPServerRuntimeResponse
+	29, // 11: api_user.OverviewWorkerDeployment.report:type_name -> api_worker.GetWorkerRuntimeResponse
+	30, // 12: api_user.OverviewInterface.summary:type_name -> wireguard.WireGuardRuntimeSummary
+	25, // 13: api_user.GetPlatformOverviewResponse.status:type_name -> common.Status
+	31, // 14: api_user.GetPlatformOverviewResponse.agents:type_name -> types_agent.AgentInfo
 	11, // 15: api_user.GetPlatformOverviewResponse.clients:type_name -> api_user.OverviewClient
 	12, // 16: api_user.GetPlatformOverviewResponse.servers:type_name -> api_user.OverviewServer
 	13, // 17: api_user.GetPlatformOverviewResponse.load_series:type_name -> api_user.OverviewLoadBucket
 	14, // 18: api_user.GetPlatformOverviewResponse.worker_deployments:type_name -> api_user.OverviewWorkerDeployment
 	15, // 19: api_user.GetPlatformOverviewResponse.interfaces:type_name -> api_user.OverviewInterface
 	16, // 20: api_user.GetPlatformOverviewResponse.wg_links:type_name -> api_user.OverviewWGLink
-	27, // 21: api_user.GetPlatformOverviewResponse.master_location:type_name -> common.GeoLocation
-	20, // 22: api_user.PublicNodesResponse.status:type_name -> common.Status
+	32, // 21: api_user.GetPlatformOverviewResponse.master_location:type_name -> common.GeoLocation
+	25, // 22: api_user.PublicNodesResponse.status:type_name -> common.Status
 	18, // 23: api_user.PublicNodesResponse.nodes:type_name -> api_user.PublicNodeItem
-	24, // [24:24] is the sub-list for method output_type
-	24, // [24:24] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	25, // 24: api_user.GetTunnelPlansResponse.status:type_name -> common.Status
+	20, // 25: api_user.GetTunnelPlansResponse.bandwidth_options:type_name -> api_user.TunnelPlanBandwidthOption
+	21, // 26: api_user.GetTunnelPlansResponse.quota_options:type_name -> api_user.TunnelPlanQuotaOption
+	22, // 27: api_user.GetTunnelPlansResponse.package_options:type_name -> api_user.TunnelTrafficPackageOption
+	28, // [28:28] is the sub-list for method output_type
+	28, // [28:28] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_api_user_proto_init() }
@@ -1837,13 +2194,14 @@ func file_api_user_proto_init() {
 	file_api_user_proto_msgTypes[13].OneofWrappers = []any{}
 	file_api_user_proto_msgTypes[17].OneofWrappers = []any{}
 	file_api_user_proto_msgTypes[19].OneofWrappers = []any{}
+	file_api_user_proto_msgTypes[24].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_user_proto_rawDesc), len(file_api_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

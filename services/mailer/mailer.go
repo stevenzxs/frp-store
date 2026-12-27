@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"mime"
 	"net"
 	"net/smtp"
 	"strconv"
@@ -58,6 +59,19 @@ func SendTestEmail(ctx context.Context, cfg models.SmtpConfig, to string) error 
 // SendMail 使用运行时 SMTP 配置发送纯文本邮件。
 func SendMail(ctx context.Context, cfg models.SmtpConfig, to, subject, body string) error {
 	return sendMail(ctx, cfg, to, subject, body, true)
+}
+
+// buildMessage 组装纯文本邮件报文：Subject 按 RFC 2047 编码，正文保持 UTF-8。
+func buildMessage(to, subject, body string) []byte {
+	var msg strings.Builder
+	msg.WriteString("To: " + to + "\r\n")
+	msg.WriteString("Subject: " + mime.QEncoding.Encode("UTF-8", subject) + "\r\n")
+	msg.WriteString("MIME-Version: 1.0\r\n")
+	msg.WriteString("Content-Type: text/plain; charset=UTF-8\r\n")
+	msg.WriteString("Content-Transfer-Encoding: 8bit\r\n")
+	msg.WriteString("\r\n")
+	msg.WriteString(body)
+	return []byte(msg.String())
 }
 
 func sendMail(ctx context.Context, cfg models.SmtpConfig, to, subject, body string, enforceMode bool) error {
@@ -137,10 +151,7 @@ func sendMail(ctx context.Context, cfg models.SmtpConfig, to, subject, body stri
 	if err != nil {
 		return err
 	}
-	msg := []byte("To: " + to + "\r\n" +
-		"Subject: " + subject + "\r\n" +
-		"Content-Type: text/plain; charset=utf-8\r\n\r\n" +
-		body)
+	msg := buildMessage(to, subject, body)
 	if _, err := writer.Write(msg); err != nil {
 		_ = writer.Close()
 		return err

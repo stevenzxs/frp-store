@@ -39,6 +39,12 @@ import type { ConsoleTunnel } from "@/lib/console/types"
 import { formatTimestamp, type Locale } from "@/i18n"
 import { notifyFailure, notifySuccess } from "@/lib/notify"
 import { useMountedRef } from "@/hooks/use-mounted-ref"
+import { useTunnelPlans } from "@/lib/query/platform"
+import { quotaCycleDays, formatBandwidthLimit, formatQuotaLimit } from "@/lib/traffic-quota"
+import {
+  TunnelQuotaCard,
+  TunnelTrafficPackageDialog,
+} from "@/components/console/tunnel-traffic"
 
 export function ConsoleTunnelDetailPage() {
   const { t } = useTranslation()
@@ -110,6 +116,9 @@ function TunnelDetailBody({
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage as Locale
   const updateMutation = useUpdateTunnelTarget()
+  const plansQuery = useTunnelPlans()
+  const cycleDays = quotaCycleDays(plansQuery.data)
+  const [purchaseOpen, setPurchaseOpen] = useState(false)
   const [address, setAddress] = useState(tunnel.localAddress)
   const [port, setPort] = useState(String(tunnel.localPort))
   const [fieldErrors, setFieldErrors] = useState<{
@@ -162,14 +171,29 @@ function TunnelDetailBody({
             </TabsTrigger>
           </TabsList>
         </ScrollableTabsList>
-        <TabsContent value="overview" className="pt-4">
+        <TabsContent
+          value="overview"
+          className="flex flex-col gap-4 pt-4"
+        >
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
             <Card>
               <CardHeader className="flex-row items-center justify-between border-b pb-3">
                 <CardTitle className="text-section">
                   {t("console.detail.connectedPath")}
                 </CardTitle>
-                <ResourceStatusBadge status={getConsoleTunnelStatus(tunnel)} />
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {tunnel.stopped && (
+                    <span className="text-ui color-muted">
+                      {t("quota.manualStopped")}
+                    </span>
+                  )}
+                  <ResourceStatusBadge
+                    status={getConsoleTunnelStatus({
+                      statusKind: tunnel.statusKind,
+                      quotaBlocked: tunnel.quotaBlocked,
+                    })}
+                  />
+                </div>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {[
@@ -240,6 +264,19 @@ function TunnelDetailBody({
                     ],
                     [t("console.tunnels.columns.node"), tunnel.nodeName],
                     [t("console.tunnels.columns.device"), tunnel.deviceName],
+                    [
+                      t("quota.bandwidthLimit"),
+                      formatBandwidthLimit(tunnel.bandwidthLimitMbps, t),
+                    ],
+                    [
+                      t("quota.quotaLimit"),
+                      formatQuotaLimit(
+                        tunnel.quotaBytes,
+                        tunnel.quotaUnlimited,
+                        cycleDays,
+                        t
+                      ),
+                    ],
                   ].map(([label, value]) => (
                     <div
                       key={label}
@@ -253,6 +290,11 @@ function TunnelDetailBody({
               </CardContent>
             </Card>
           </div>
+          <TunnelQuotaCard
+            tunnel={tunnel}
+            cycleDays={cycleDays}
+            onPurchase={() => setPurchaseOpen(true)}
+          />
         </TabsContent>
         <TabsContent value="config" className="pt-4">
           <Card className="max-w-2xl">
@@ -373,6 +415,14 @@ function TunnelDetailBody({
           </Card>
         </TabsContent>
       </Tabs>
+      {purchaseOpen && (
+        <TunnelTrafficPackageDialog
+          key={tunnel.id}
+          tunnel={tunnel}
+          open
+          onOpenChange={setPurchaseOpen}
+        />
+      )}
     </div>
   )
 }

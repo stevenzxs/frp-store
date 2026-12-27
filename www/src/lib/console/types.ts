@@ -29,6 +29,17 @@ export type ConsoleTunnel = {
   version: number
   runningVersion?: number
   changePending?: boolean
+  bandwidthLimitMbps: number
+  quotaBytes: number
+  quotaCycleStartedAt: number
+  quotaCycleEndsAt: number
+  quotaCycleUsedOutBytes: number
+  packageBalanceBytes: number
+  quotaRemainingBytes: number
+  quotaBlocked: boolean
+  quotaBlockedAt: number
+  quotaUnlimited: boolean
+  stopped: boolean
   createdAt: string
   updatedAt: string
 }
@@ -121,6 +132,8 @@ export type CreateConsoleTunnelInput = {
   localPort: number
   remotePort?: number
   domainId?: string
+  bandwidthLimitMbps: number
+  quotaBytes: number
 }
 
 export type ApplyRecord = {

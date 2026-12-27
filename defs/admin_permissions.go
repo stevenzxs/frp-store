@@ -375,12 +375,13 @@ var adminEndpointRules = map[string]string{
 
 	"/api/v2/admin/downloads/get": "admin:download:list",
 
-	"/api/v2/admin/tunnels/list":   "admin:tunnel:view",
-	"/api/v2/admin/tunnels/create": "admin:tunnel:view",
-	"/api/v2/admin/tunnels/update": "admin:tunnel:toggle-status",
-	"/api/v2/admin/tunnels/toggle": "admin:tunnel:toggle-status",
-	"/api/v2/admin/tunnels/delete": "admin:tunnel:delete",
-	"/api/v2/admin/tunnels/export": "admin:tunnel:export",
+	"/api/v2/admin/tunnels/list":                   "admin:tunnel:view",
+	"/api/v2/admin/tunnels/create":                 "admin:tunnel:view",
+	"/api/v2/admin/tunnels/update":                 "admin:tunnel:toggle-status",
+	"/api/v2/admin/tunnels/toggle":                 "admin:tunnel:toggle-status",
+	"/api/v2/admin/tunnels/delete":                 "admin:tunnel:delete",
+	"/api/v2/admin/tunnels/export":                 "admin:tunnel:export",
+	"/api/v2/admin/tunnels/traffic-packages/grant": "admin:tunnel:toggle-status",
 
 	"/api/v2/admin/domains/list":      "admin:domain:view",
 	"/api/v2/admin/domains/create":    "admin:domain:create",

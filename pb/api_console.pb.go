@@ -602,25 +602,36 @@ func (x *DeleteConsoleDeviceResponse) GetStatus() *Status {
 }
 
 type ConsoleTunnelItem struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Protocol       string                 `protobuf:"bytes,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
-	StatusKind     string                 `protobuf:"bytes,4,opt,name=status_kind,json=statusKind,proto3" json:"status_kind,omitempty"`
-	NodeId         string                 `protobuf:"bytes,5,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
-	NodeName       string                 `protobuf:"bytes,6,opt,name=node_name,json=nodeName,proto3" json:"node_name,omitempty"`
-	DeviceId       string                 `protobuf:"bytes,7,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
-	DeviceName     string                 `protobuf:"bytes,8,opt,name=device_name,json=deviceName,proto3" json:"device_name,omitempty"`
-	PublicUrl      string                 `protobuf:"bytes,9,opt,name=public_url,json=publicUrl,proto3" json:"public_url,omitempty"`
-	LocalAddress   string                 `protobuf:"bytes,10,opt,name=local_address,json=localAddress,proto3" json:"local_address,omitempty"`
-	LocalPort      int32                  `protobuf:"varint,11,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
-	RemotePort     int32                  `protobuf:"varint,12,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
-	Version        int64                  `protobuf:"varint,13,opt,name=version,proto3" json:"version,omitempty"`
-	RunningVersion int64                  `protobuf:"varint,14,opt,name=running_version,json=runningVersion,proto3" json:"running_version,omitempty"`
-	CreatedAt      int64                  `protobuf:"varint,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt      int64                  `protobuf:"varint,16,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	Id                     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name                   string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Protocol               string                 `protobuf:"bytes,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	StatusKind             string                 `protobuf:"bytes,4,opt,name=status_kind,json=statusKind,proto3" json:"status_kind,omitempty"`
+	NodeId                 string                 `protobuf:"bytes,5,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
+	NodeName               string                 `protobuf:"bytes,6,opt,name=node_name,json=nodeName,proto3" json:"node_name,omitempty"`
+	DeviceId               string                 `protobuf:"bytes,7,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	DeviceName             string                 `protobuf:"bytes,8,opt,name=device_name,json=deviceName,proto3" json:"device_name,omitempty"`
+	PublicUrl              string                 `protobuf:"bytes,9,opt,name=public_url,json=publicUrl,proto3" json:"public_url,omitempty"`
+	LocalAddress           string                 `protobuf:"bytes,10,opt,name=local_address,json=localAddress,proto3" json:"local_address,omitempty"`
+	LocalPort              int32                  `protobuf:"varint,11,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
+	RemotePort             int32                  `protobuf:"varint,12,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
+	Version                int64                  `protobuf:"varint,13,opt,name=version,proto3" json:"version,omitempty"`
+	RunningVersion         int64                  `protobuf:"varint,14,opt,name=running_version,json=runningVersion,proto3" json:"running_version,omitempty"`
+	CreatedAt              int64                  `protobuf:"varint,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt              int64                  `protobuf:"varint,16,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	BandwidthLimitMbps     int32                  `protobuf:"varint,17,opt,name=bandwidth_limit_mbps,json=bandwidthLimitMbps,proto3" json:"bandwidth_limit_mbps,omitempty"`
+	QuotaBytes             int64                  `protobuf:"varint,18,opt,name=quota_bytes,json=quotaBytes,proto3" json:"quota_bytes,omitempty"`
+	QuotaCycleStartedAt    int64                  `protobuf:"varint,19,opt,name=quota_cycle_started_at,json=quotaCycleStartedAt,proto3" json:"quota_cycle_started_at,omitempty"`
+	QuotaCycleEndsAt       int64                  `protobuf:"varint,20,opt,name=quota_cycle_ends_at,json=quotaCycleEndsAt,proto3" json:"quota_cycle_ends_at,omitempty"`
+	QuotaCycleUsedOutBytes int64                  `protobuf:"varint,21,opt,name=quota_cycle_used_out_bytes,json=quotaCycleUsedOutBytes,proto3" json:"quota_cycle_used_out_bytes,omitempty"`
+	PackageBalanceBytes    int64                  `protobuf:"varint,22,opt,name=package_balance_bytes,json=packageBalanceBytes,proto3" json:"package_balance_bytes,omitempty"`
+	QuotaRemainingBytes    int64                  `protobuf:"varint,23,opt,name=quota_remaining_bytes,json=quotaRemainingBytes,proto3" json:"quota_remaining_bytes,omitempty"`
+	QuotaBlocked           bool                   `protobuf:"varint,24,opt,name=quota_blocked,json=quotaBlocked,proto3" json:"quota_blocked,omitempty"`
+	QuotaBlockedAt         int64                  `protobuf:"varint,25,opt,name=quota_blocked_at,json=quotaBlockedAt,proto3" json:"quota_blocked_at,omitempty"`
+	QuotaUnlimited         bool                   `protobuf:"varint,26,opt,name=quota_unlimited,json=quotaUnlimited,proto3" json:"quota_unlimited,omitempty"`
+	Stopped                bool                   `protobuf:"varint,27,opt,name=stopped,proto3" json:"stopped,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *ConsoleTunnelItem) Reset() {
@@ -763,6 +774,83 @@ func (x *ConsoleTunnelItem) GetUpdatedAt() int64 {
 		return x.UpdatedAt
 	}
 	return 0
+}
+
+func (x *ConsoleTunnelItem) GetBandwidthLimitMbps() int32 {
+	if x != nil {
+		return x.BandwidthLimitMbps
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetQuotaBytes() int64 {
+	if x != nil {
+		return x.QuotaBytes
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetQuotaCycleStartedAt() int64 {
+	if x != nil {
+		return x.QuotaCycleStartedAt
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetQuotaCycleEndsAt() int64 {
+	if x != nil {
+		return x.QuotaCycleEndsAt
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetQuotaCycleUsedOutBytes() int64 {
+	if x != nil {
+		return x.QuotaCycleUsedOutBytes
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetPackageBalanceBytes() int64 {
+	if x != nil {
+		return x.PackageBalanceBytes
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetQuotaRemainingBytes() int64 {
+	if x != nil {
+		return x.QuotaRemainingBytes
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetQuotaBlocked() bool {
+	if x != nil {
+		return x.QuotaBlocked
+	}
+	return false
+}
+
+func (x *ConsoleTunnelItem) GetQuotaBlockedAt() int64 {
+	if x != nil {
+		return x.QuotaBlockedAt
+	}
+	return 0
+}
+
+func (x *ConsoleTunnelItem) GetQuotaUnlimited() bool {
+	if x != nil {
+		return x.QuotaUnlimited
+	}
+	return false
+}
+
+func (x *ConsoleTunnelItem) GetStopped() bool {
+	if x != nil {
+		return x.Stopped
+	}
+	return false
 }
 
 type ListConsoleTunnelsRequest struct {
@@ -1022,18 +1110,20 @@ func (x *GetConsoleTunnelResponse) GetTunnel() *ConsoleTunnelItem {
 }
 
 type CreateConsoleTunnelRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Name           string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Protocol       string                 `protobuf:"bytes,2,opt,name=protocol,proto3" json:"protocol,omitempty"`
-	DeviceId       string                 `protobuf:"bytes,3,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
-	NodeId         string                 `protobuf:"bytes,4,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
-	LocalAddress   string                 `protobuf:"bytes,5,opt,name=local_address,json=localAddress,proto3" json:"local_address,omitempty"`
-	LocalPort      int32                  `protobuf:"varint,6,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
-	RemotePort     int32                  `protobuf:"varint,7,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
-	IdempotencyKey string                 `protobuf:"bytes,8,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	DomainId       string                 `protobuf:"bytes,9,opt,name=domain_id,json=domainId,proto3" json:"domain_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Name               string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Protocol           string                 `protobuf:"bytes,2,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	DeviceId           string                 `protobuf:"bytes,3,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
+	NodeId             string                 `protobuf:"bytes,4,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
+	LocalAddress       string                 `protobuf:"bytes,5,opt,name=local_address,json=localAddress,proto3" json:"local_address,omitempty"`
+	LocalPort          int32                  `protobuf:"varint,6,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
+	RemotePort         int32                  `protobuf:"varint,7,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
+	IdempotencyKey     string                 `protobuf:"bytes,8,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	DomainId           string                 `protobuf:"bytes,9,opt,name=domain_id,json=domainId,proto3" json:"domain_id,omitempty"`
+	BandwidthLimitMbps int32                  `protobuf:"varint,10,opt,name=bandwidth_limit_mbps,json=bandwidthLimitMbps,proto3" json:"bandwidth_limit_mbps,omitempty"`
+	QuotaBytes         int64                  `protobuf:"varint,11,opt,name=quota_bytes,json=quotaBytes,proto3" json:"quota_bytes,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *CreateConsoleTunnelRequest) Reset() {
@@ -1127,6 +1217,20 @@ func (x *CreateConsoleTunnelRequest) GetDomainId() string {
 		return x.DomainId
 	}
 	return ""
+}
+
+func (x *CreateConsoleTunnelRequest) GetBandwidthLimitMbps() int32 {
+	if x != nil {
+		return x.BandwidthLimitMbps
+	}
+	return 0
+}
+
+func (x *CreateConsoleTunnelRequest) GetQuotaBytes() int64 {
+	if x != nil {
+		return x.QuotaBytes
+	}
+	return 0
 }
 
 type CreateConsoleTunnelResponse struct {
@@ -1413,6 +1517,134 @@ func (x *SetConsoleTunnelStoppedResponse) GetTunnel() *ConsoleTunnelItem {
 	return nil
 }
 
+type PurchaseConsoleTrafficPackageRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	TunnelId         string                 `protobuf:"bytes,1,opt,name=tunnel_id,json=tunnelId,proto3" json:"tunnel_id,omitempty"`
+	FrpClientProxyId string                 `protobuf:"bytes,2,opt,name=frp_client_proxy_id,json=frpClientProxyId,proto3" json:"frp_client_proxy_id,omitempty"`
+	PackageBytes     int64                  `protobuf:"varint,3,opt,name=package_bytes,json=packageBytes,proto3" json:"package_bytes,omitempty"`
+	PackageId        string                 `protobuf:"bytes,4,opt,name=package_id,json=packageId,proto3" json:"package_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *PurchaseConsoleTrafficPackageRequest) Reset() {
+	*x = PurchaseConsoleTrafficPackageRequest{}
+	mi := &file_api_console_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PurchaseConsoleTrafficPackageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PurchaseConsoleTrafficPackageRequest) ProtoMessage() {}
+
+func (x *PurchaseConsoleTrafficPackageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_console_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PurchaseConsoleTrafficPackageRequest.ProtoReflect.Descriptor instead.
+func (*PurchaseConsoleTrafficPackageRequest) Descriptor() ([]byte, []int) {
+	return file_api_console_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *PurchaseConsoleTrafficPackageRequest) GetTunnelId() string {
+	if x != nil {
+		return x.TunnelId
+	}
+	return ""
+}
+
+func (x *PurchaseConsoleTrafficPackageRequest) GetFrpClientProxyId() string {
+	if x != nil {
+		return x.FrpClientProxyId
+	}
+	return ""
+}
+
+func (x *PurchaseConsoleTrafficPackageRequest) GetPackageBytes() int64 {
+	if x != nil {
+		return x.PackageBytes
+	}
+	return 0
+}
+
+func (x *PurchaseConsoleTrafficPackageRequest) GetPackageId() string {
+	if x != nil {
+		return x.PackageId
+	}
+	return ""
+}
+
+type PurchaseConsoleTrafficPackageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Tunnel        *ConsoleTunnelItem     `protobuf:"bytes,2,opt,name=tunnel,proto3" json:"tunnel,omitempty"`
+	Message       string                 `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PurchaseConsoleTrafficPackageResponse) Reset() {
+	*x = PurchaseConsoleTrafficPackageResponse{}
+	mi := &file_api_console_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PurchaseConsoleTrafficPackageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PurchaseConsoleTrafficPackageResponse) ProtoMessage() {}
+
+func (x *PurchaseConsoleTrafficPackageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_console_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PurchaseConsoleTrafficPackageResponse.ProtoReflect.Descriptor instead.
+func (*PurchaseConsoleTrafficPackageResponse) Descriptor() ([]byte, []int) {
+	return file_api_console_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *PurchaseConsoleTrafficPackageResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *PurchaseConsoleTrafficPackageResponse) GetTunnel() *ConsoleTunnelItem {
+	if x != nil {
+		return x.Tunnel
+	}
+	return nil
+}
+
+func (x *PurchaseConsoleTrafficPackageResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type DeleteConsoleTunnelRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1423,7 +1655,7 @@ type DeleteConsoleTunnelRequest struct {
 
 func (x *DeleteConsoleTunnelRequest) Reset() {
 	*x = DeleteConsoleTunnelRequest{}
-	mi := &file_api_console_proto_msgTypes[22]
+	mi := &file_api_console_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1435,7 +1667,7 @@ func (x *DeleteConsoleTunnelRequest) String() string {
 func (*DeleteConsoleTunnelRequest) ProtoMessage() {}
 
 func (x *DeleteConsoleTunnelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[22]
+	mi := &file_api_console_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1448,7 +1680,7 @@ func (x *DeleteConsoleTunnelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConsoleTunnelRequest.ProtoReflect.Descriptor instead.
 func (*DeleteConsoleTunnelRequest) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{22}
+	return file_api_console_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DeleteConsoleTunnelRequest) GetId() string {
@@ -1474,7 +1706,7 @@ type DeleteConsoleTunnelResponse struct {
 
 func (x *DeleteConsoleTunnelResponse) Reset() {
 	*x = DeleteConsoleTunnelResponse{}
-	mi := &file_api_console_proto_msgTypes[23]
+	mi := &file_api_console_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1486,7 +1718,7 @@ func (x *DeleteConsoleTunnelResponse) String() string {
 func (*DeleteConsoleTunnelResponse) ProtoMessage() {}
 
 func (x *DeleteConsoleTunnelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[23]
+	mi := &file_api_console_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1499,7 +1731,7 @@ func (x *DeleteConsoleTunnelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConsoleTunnelResponse.ProtoReflect.Descriptor instead.
 func (*DeleteConsoleTunnelResponse) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{23}
+	return file_api_console_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeleteConsoleTunnelResponse) GetStatus() *Status {
@@ -1527,7 +1759,7 @@ type ConsoleDomainItem struct {
 
 func (x *ConsoleDomainItem) Reset() {
 	*x = ConsoleDomainItem{}
-	mi := &file_api_console_proto_msgTypes[24]
+	mi := &file_api_console_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1539,7 +1771,7 @@ func (x *ConsoleDomainItem) String() string {
 func (*ConsoleDomainItem) ProtoMessage() {}
 
 func (x *ConsoleDomainItem) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[24]
+	mi := &file_api_console_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1552,7 +1784,7 @@ func (x *ConsoleDomainItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsoleDomainItem.ProtoReflect.Descriptor instead.
 func (*ConsoleDomainItem) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{24}
+	return file_api_console_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ConsoleDomainItem) GetId() string {
@@ -1633,7 +1865,7 @@ type ListConsoleDomainsRequest struct {
 
 func (x *ListConsoleDomainsRequest) Reset() {
 	*x = ListConsoleDomainsRequest{}
-	mi := &file_api_console_proto_msgTypes[25]
+	mi := &file_api_console_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1645,7 +1877,7 @@ func (x *ListConsoleDomainsRequest) String() string {
 func (*ListConsoleDomainsRequest) ProtoMessage() {}
 
 func (x *ListConsoleDomainsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[25]
+	mi := &file_api_console_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1658,7 +1890,7 @@ func (x *ListConsoleDomainsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConsoleDomainsRequest.ProtoReflect.Descriptor instead.
 func (*ListConsoleDomainsRequest) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{25}
+	return file_api_console_proto_rawDescGZIP(), []int{27}
 }
 
 type ListConsoleDomainsResponse struct {
@@ -1671,7 +1903,7 @@ type ListConsoleDomainsResponse struct {
 
 func (x *ListConsoleDomainsResponse) Reset() {
 	*x = ListConsoleDomainsResponse{}
-	mi := &file_api_console_proto_msgTypes[26]
+	mi := &file_api_console_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1683,7 +1915,7 @@ func (x *ListConsoleDomainsResponse) String() string {
 func (*ListConsoleDomainsResponse) ProtoMessage() {}
 
 func (x *ListConsoleDomainsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[26]
+	mi := &file_api_console_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1696,7 +1928,7 @@ func (x *ListConsoleDomainsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConsoleDomainsResponse.ProtoReflect.Descriptor instead.
 func (*ListConsoleDomainsResponse) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{26}
+	return file_api_console_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListConsoleDomainsResponse) GetStatus() *Status {
@@ -1722,7 +1954,7 @@ type CreateConsoleDomainRequest struct {
 
 func (x *CreateConsoleDomainRequest) Reset() {
 	*x = CreateConsoleDomainRequest{}
-	mi := &file_api_console_proto_msgTypes[27]
+	mi := &file_api_console_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1734,7 +1966,7 @@ func (x *CreateConsoleDomainRequest) String() string {
 func (*CreateConsoleDomainRequest) ProtoMessage() {}
 
 func (x *CreateConsoleDomainRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[27]
+	mi := &file_api_console_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1747,7 +1979,7 @@ func (x *CreateConsoleDomainRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConsoleDomainRequest.ProtoReflect.Descriptor instead.
 func (*CreateConsoleDomainRequest) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{27}
+	return file_api_console_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CreateConsoleDomainRequest) GetHostname() string {
@@ -1767,7 +1999,7 @@ type CreateConsoleDomainResponse struct {
 
 func (x *CreateConsoleDomainResponse) Reset() {
 	*x = CreateConsoleDomainResponse{}
-	mi := &file_api_console_proto_msgTypes[28]
+	mi := &file_api_console_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1779,7 +2011,7 @@ func (x *CreateConsoleDomainResponse) String() string {
 func (*CreateConsoleDomainResponse) ProtoMessage() {}
 
 func (x *CreateConsoleDomainResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[28]
+	mi := &file_api_console_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1792,7 +2024,7 @@ func (x *CreateConsoleDomainResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConsoleDomainResponse.ProtoReflect.Descriptor instead.
 func (*CreateConsoleDomainResponse) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{28}
+	return file_api_console_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CreateConsoleDomainResponse) GetStatus() *Status {
@@ -1818,7 +2050,7 @@ type VerifyConsoleDomainRequest struct {
 
 func (x *VerifyConsoleDomainRequest) Reset() {
 	*x = VerifyConsoleDomainRequest{}
-	mi := &file_api_console_proto_msgTypes[29]
+	mi := &file_api_console_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1830,7 +2062,7 @@ func (x *VerifyConsoleDomainRequest) String() string {
 func (*VerifyConsoleDomainRequest) ProtoMessage() {}
 
 func (x *VerifyConsoleDomainRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[29]
+	mi := &file_api_console_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1843,7 +2075,7 @@ func (x *VerifyConsoleDomainRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyConsoleDomainRequest.ProtoReflect.Descriptor instead.
 func (*VerifyConsoleDomainRequest) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{29}
+	return file_api_console_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *VerifyConsoleDomainRequest) GetId() string {
@@ -1863,7 +2095,7 @@ type VerifyConsoleDomainResponse struct {
 
 func (x *VerifyConsoleDomainResponse) Reset() {
 	*x = VerifyConsoleDomainResponse{}
-	mi := &file_api_console_proto_msgTypes[30]
+	mi := &file_api_console_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1875,7 +2107,7 @@ func (x *VerifyConsoleDomainResponse) String() string {
 func (*VerifyConsoleDomainResponse) ProtoMessage() {}
 
 func (x *VerifyConsoleDomainResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[30]
+	mi := &file_api_console_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1888,7 +2120,7 @@ func (x *VerifyConsoleDomainResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyConsoleDomainResponse.ProtoReflect.Descriptor instead.
 func (*VerifyConsoleDomainResponse) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{30}
+	return file_api_console_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *VerifyConsoleDomainResponse) GetStatus() *Status {
@@ -1915,7 +2147,7 @@ type CheckConsoleDomainDNSRequest struct {
 
 func (x *CheckConsoleDomainDNSRequest) Reset() {
 	*x = CheckConsoleDomainDNSRequest{}
-	mi := &file_api_console_proto_msgTypes[31]
+	mi := &file_api_console_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1927,7 +2159,7 @@ func (x *CheckConsoleDomainDNSRequest) String() string {
 func (*CheckConsoleDomainDNSRequest) ProtoMessage() {}
 
 func (x *CheckConsoleDomainDNSRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[31]
+	mi := &file_api_console_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1940,7 +2172,7 @@ func (x *CheckConsoleDomainDNSRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckConsoleDomainDNSRequest.ProtoReflect.Descriptor instead.
 func (*CheckConsoleDomainDNSRequest) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{31}
+	return file_api_console_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *CheckConsoleDomainDNSRequest) GetId() string {
@@ -1967,7 +2199,7 @@ type CheckConsoleDomainDNSResponse struct {
 
 func (x *CheckConsoleDomainDNSResponse) Reset() {
 	*x = CheckConsoleDomainDNSResponse{}
-	mi := &file_api_console_proto_msgTypes[32]
+	mi := &file_api_console_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1979,7 +2211,7 @@ func (x *CheckConsoleDomainDNSResponse) String() string {
 func (*CheckConsoleDomainDNSResponse) ProtoMessage() {}
 
 func (x *CheckConsoleDomainDNSResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[32]
+	mi := &file_api_console_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1992,7 +2224,7 @@ func (x *CheckConsoleDomainDNSResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckConsoleDomainDNSResponse.ProtoReflect.Descriptor instead.
 func (*CheckConsoleDomainDNSResponse) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{32}
+	return file_api_console_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CheckConsoleDomainDNSResponse) GetStatus() *Status {
@@ -2018,7 +2250,7 @@ type DeleteConsoleDomainRequest struct {
 
 func (x *DeleteConsoleDomainRequest) Reset() {
 	*x = DeleteConsoleDomainRequest{}
-	mi := &file_api_console_proto_msgTypes[33]
+	mi := &file_api_console_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2030,7 +2262,7 @@ func (x *DeleteConsoleDomainRequest) String() string {
 func (*DeleteConsoleDomainRequest) ProtoMessage() {}
 
 func (x *DeleteConsoleDomainRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[33]
+	mi := &file_api_console_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2043,7 +2275,7 @@ func (x *DeleteConsoleDomainRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConsoleDomainRequest.ProtoReflect.Descriptor instead.
 func (*DeleteConsoleDomainRequest) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{33}
+	return file_api_console_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *DeleteConsoleDomainRequest) GetId() string {
@@ -2062,7 +2294,7 @@ type DeleteConsoleDomainResponse struct {
 
 func (x *DeleteConsoleDomainResponse) Reset() {
 	*x = DeleteConsoleDomainResponse{}
-	mi := &file_api_console_proto_msgTypes[34]
+	mi := &file_api_console_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2074,7 +2306,7 @@ func (x *DeleteConsoleDomainResponse) String() string {
 func (*DeleteConsoleDomainResponse) ProtoMessage() {}
 
 func (x *DeleteConsoleDomainResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_console_proto_msgTypes[34]
+	mi := &file_api_console_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2087,7 +2319,7 @@ func (x *DeleteConsoleDomainResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConsoleDomainResponse.ProtoReflect.Descriptor instead.
 func (*DeleteConsoleDomainResponse) Descriptor() ([]byte, []int) {
-	return file_api_console_proto_rawDescGZIP(), []int{34}
+	return file_api_console_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DeleteConsoleDomainResponse) GetStatus() *Status {
@@ -2136,7 +2368,7 @@ const file_api_console_proto_rawDesc = "" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"E\n" +
 	"\x1bDeleteConsoleDeviceResponse\x12&\n" +
-	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\"\xed\x03\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\"\xda\a\n" +
 	"\x11ConsoleTunnelItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -2161,7 +2393,19 @@ const file_api_console_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x0f \x01(\x03R\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x10 \x01(\x03R\tupdatedAt\"\xf6\x01\n" +
+	"updated_at\x18\x10 \x01(\x03R\tupdatedAt\x120\n" +
+	"\x14bandwidth_limit_mbps\x18\x11 \x01(\x05R\x12bandwidthLimitMbps\x12\x1f\n" +
+	"\vquota_bytes\x18\x12 \x01(\x03R\n" +
+	"quotaBytes\x123\n" +
+	"\x16quota_cycle_started_at\x18\x13 \x01(\x03R\x13quotaCycleStartedAt\x12-\n" +
+	"\x13quota_cycle_ends_at\x18\x14 \x01(\x03R\x10quotaCycleEndsAt\x12:\n" +
+	"\x1aquota_cycle_used_out_bytes\x18\x15 \x01(\x03R\x16quotaCycleUsedOutBytes\x122\n" +
+	"\x15package_balance_bytes\x18\x16 \x01(\x03R\x13packageBalanceBytes\x122\n" +
+	"\x15quota_remaining_bytes\x18\x17 \x01(\x03R\x13quotaRemainingBytes\x12#\n" +
+	"\rquota_blocked\x18\x18 \x01(\bR\fquotaBlocked\x12(\n" +
+	"\x10quota_blocked_at\x18\x19 \x01(\x03R\x0equotaBlockedAt\x12'\n" +
+	"\x0fquota_unlimited\x18\x1a \x01(\bR\x0equotaUnlimited\x12\x18\n" +
+	"\astopped\x18\x1b \x01(\bR\astopped\"\xf6\x01\n" +
 	"\x19ListConsoleTunnelsRequest\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x18\n" +
@@ -2179,7 +2423,7 @@ const file_api_console_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"z\n" +
 	"\x18GetConsoleTunnelResponse\x12&\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x126\n" +
-	"\x06tunnel\x18\x02 \x01(\v2\x1e.api_console.ConsoleTunnelItemR\x06tunnel\"\xad\x02\n" +
+	"\x06tunnel\x18\x02 \x01(\v2\x1e.api_console.ConsoleTunnelItemR\x06tunnel\"\x80\x03\n" +
 	"\x1aCreateConsoleTunnelRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bprotocol\x18\x02 \x01(\tR\bprotocol\x12\x1b\n" +
@@ -2191,7 +2435,11 @@ const file_api_console_proto_rawDesc = "" +
 	"\vremote_port\x18\a \x01(\x05R\n" +
 	"remotePort\x12'\n" +
 	"\x0fidempotency_key\x18\b \x01(\tR\x0eidempotencyKey\x12\x1b\n" +
-	"\tdomain_id\x18\t \x01(\tR\bdomainId\"}\n" +
+	"\tdomain_id\x18\t \x01(\tR\bdomainId\x120\n" +
+	"\x14bandwidth_limit_mbps\x18\n" +
+	" \x01(\x05R\x12bandwidthLimitMbps\x12\x1f\n" +
+	"\vquota_bytes\x18\v \x01(\x03R\n" +
+	"quotaBytes\"}\n" +
 	"\x1bCreateConsoleTunnelResponse\x12&\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x126\n" +
 	"\x06tunnel\x18\x02 \x01(\v2\x1e.api_console.ConsoleTunnelItemR\x06tunnel\"\x9b\x01\n" +
@@ -2210,7 +2458,17 @@ const file_api_console_proto_rawDesc = "" +
 	"\astopped\x18\x03 \x01(\bR\astopped\"\x81\x01\n" +
 	"\x1fSetConsoleTunnelStoppedResponse\x12&\n" +
 	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x126\n" +
-	"\x06tunnel\x18\x02 \x01(\v2\x1e.api_console.ConsoleTunnelItemR\x06tunnel\"W\n" +
+	"\x06tunnel\x18\x02 \x01(\v2\x1e.api_console.ConsoleTunnelItemR\x06tunnel\"\xb6\x01\n" +
+	"$PurchaseConsoleTrafficPackageRequest\x12\x1b\n" +
+	"\ttunnel_id\x18\x01 \x01(\tR\btunnelId\x12-\n" +
+	"\x13frp_client_proxy_id\x18\x02 \x01(\tR\x10frpClientProxyId\x12#\n" +
+	"\rpackage_bytes\x18\x03 \x01(\x03R\fpackageBytes\x12\x1d\n" +
+	"\n" +
+	"package_id\x18\x04 \x01(\tR\tpackageId\"\xa1\x01\n" +
+	"%PurchaseConsoleTrafficPackageResponse\x12&\n" +
+	"\x06status\x18\x01 \x01(\v2\x0e.common.StatusR\x06status\x126\n" +
+	"\x06tunnel\x18\x02 \x01(\v2\x1e.api_console.ConsoleTunnelItemR\x06tunnel\x12\x18\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"W\n" +
 	"\x1aDeleteConsoleTunnelRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"E\n" +
@@ -2267,81 +2525,85 @@ func file_api_console_proto_rawDescGZIP() []byte {
 	return file_api_console_proto_rawDescData
 }
 
-var file_api_console_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_api_console_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_api_console_proto_goTypes = []any{
-	(*ConsoleDeviceItem)(nil),                  // 0: api_console.ConsoleDeviceItem
-	(*ListConsoleDevicesRequest)(nil),          // 1: api_console.ListConsoleDevicesRequest
-	(*ListConsoleDevicesResponse)(nil),         // 2: api_console.ListConsoleDevicesResponse
-	(*CreateConsoleDeviceRequest)(nil),         // 3: api_console.CreateConsoleDeviceRequest
-	(*CreateConsoleDeviceResponse)(nil),        // 4: api_console.CreateConsoleDeviceResponse
-	(*GetConsoleDeviceCredentialRequest)(nil),  // 5: api_console.GetConsoleDeviceCredentialRequest
-	(*GetConsoleDeviceCredentialResponse)(nil), // 6: api_console.GetConsoleDeviceCredentialResponse
-	(*RevokeConsoleDeviceRequest)(nil),         // 7: api_console.RevokeConsoleDeviceRequest
-	(*RevokeConsoleDeviceResponse)(nil),        // 8: api_console.RevokeConsoleDeviceResponse
-	(*DeleteConsoleDeviceRequest)(nil),         // 9: api_console.DeleteConsoleDeviceRequest
-	(*DeleteConsoleDeviceResponse)(nil),        // 10: api_console.DeleteConsoleDeviceResponse
-	(*ConsoleTunnelItem)(nil),                  // 11: api_console.ConsoleTunnelItem
-	(*ListConsoleTunnelsRequest)(nil),          // 12: api_console.ListConsoleTunnelsRequest
-	(*ListConsoleTunnelsResponse)(nil),         // 13: api_console.ListConsoleTunnelsResponse
-	(*GetConsoleTunnelRequest)(nil),            // 14: api_console.GetConsoleTunnelRequest
-	(*GetConsoleTunnelResponse)(nil),           // 15: api_console.GetConsoleTunnelResponse
-	(*CreateConsoleTunnelRequest)(nil),         // 16: api_console.CreateConsoleTunnelRequest
-	(*CreateConsoleTunnelResponse)(nil),        // 17: api_console.CreateConsoleTunnelResponse
-	(*UpdateConsoleTunnelRequest)(nil),         // 18: api_console.UpdateConsoleTunnelRequest
-	(*UpdateConsoleTunnelResponse)(nil),        // 19: api_console.UpdateConsoleTunnelResponse
-	(*SetConsoleTunnelStoppedRequest)(nil),     // 20: api_console.SetConsoleTunnelStoppedRequest
-	(*SetConsoleTunnelStoppedResponse)(nil),    // 21: api_console.SetConsoleTunnelStoppedResponse
-	(*DeleteConsoleTunnelRequest)(nil),         // 22: api_console.DeleteConsoleTunnelRequest
-	(*DeleteConsoleTunnelResponse)(nil),        // 23: api_console.DeleteConsoleTunnelResponse
-	(*ConsoleDomainItem)(nil),                  // 24: api_console.ConsoleDomainItem
-	(*ListConsoleDomainsRequest)(nil),          // 25: api_console.ListConsoleDomainsRequest
-	(*ListConsoleDomainsResponse)(nil),         // 26: api_console.ListConsoleDomainsResponse
-	(*CreateConsoleDomainRequest)(nil),         // 27: api_console.CreateConsoleDomainRequest
-	(*CreateConsoleDomainResponse)(nil),        // 28: api_console.CreateConsoleDomainResponse
-	(*VerifyConsoleDomainRequest)(nil),         // 29: api_console.VerifyConsoleDomainRequest
-	(*VerifyConsoleDomainResponse)(nil),        // 30: api_console.VerifyConsoleDomainResponse
-	(*CheckConsoleDomainDNSRequest)(nil),       // 31: api_console.CheckConsoleDomainDNSRequest
-	(*CheckConsoleDomainDNSResponse)(nil),      // 32: api_console.CheckConsoleDomainDNSResponse
-	(*DeleteConsoleDomainRequest)(nil),         // 33: api_console.DeleteConsoleDomainRequest
-	(*DeleteConsoleDomainResponse)(nil),        // 34: api_console.DeleteConsoleDomainResponse
-	(*ListSort)(nil),                           // 35: common.ListSort
-	(*Status)(nil),                             // 36: common.Status
+	(*ConsoleDeviceItem)(nil),                     // 0: api_console.ConsoleDeviceItem
+	(*ListConsoleDevicesRequest)(nil),             // 1: api_console.ListConsoleDevicesRequest
+	(*ListConsoleDevicesResponse)(nil),            // 2: api_console.ListConsoleDevicesResponse
+	(*CreateConsoleDeviceRequest)(nil),            // 3: api_console.CreateConsoleDeviceRequest
+	(*CreateConsoleDeviceResponse)(nil),           // 4: api_console.CreateConsoleDeviceResponse
+	(*GetConsoleDeviceCredentialRequest)(nil),     // 5: api_console.GetConsoleDeviceCredentialRequest
+	(*GetConsoleDeviceCredentialResponse)(nil),    // 6: api_console.GetConsoleDeviceCredentialResponse
+	(*RevokeConsoleDeviceRequest)(nil),            // 7: api_console.RevokeConsoleDeviceRequest
+	(*RevokeConsoleDeviceResponse)(nil),           // 8: api_console.RevokeConsoleDeviceResponse
+	(*DeleteConsoleDeviceRequest)(nil),            // 9: api_console.DeleteConsoleDeviceRequest
+	(*DeleteConsoleDeviceResponse)(nil),           // 10: api_console.DeleteConsoleDeviceResponse
+	(*ConsoleTunnelItem)(nil),                     // 11: api_console.ConsoleTunnelItem
+	(*ListConsoleTunnelsRequest)(nil),             // 12: api_console.ListConsoleTunnelsRequest
+	(*ListConsoleTunnelsResponse)(nil),            // 13: api_console.ListConsoleTunnelsResponse
+	(*GetConsoleTunnelRequest)(nil),               // 14: api_console.GetConsoleTunnelRequest
+	(*GetConsoleTunnelResponse)(nil),              // 15: api_console.GetConsoleTunnelResponse
+	(*CreateConsoleTunnelRequest)(nil),            // 16: api_console.CreateConsoleTunnelRequest
+	(*CreateConsoleTunnelResponse)(nil),           // 17: api_console.CreateConsoleTunnelResponse
+	(*UpdateConsoleTunnelRequest)(nil),            // 18: api_console.UpdateConsoleTunnelRequest
+	(*UpdateConsoleTunnelResponse)(nil),           // 19: api_console.UpdateConsoleTunnelResponse
+	(*SetConsoleTunnelStoppedRequest)(nil),        // 20: api_console.SetConsoleTunnelStoppedRequest
+	(*SetConsoleTunnelStoppedResponse)(nil),       // 21: api_console.SetConsoleTunnelStoppedResponse
+	(*PurchaseConsoleTrafficPackageRequest)(nil),  // 22: api_console.PurchaseConsoleTrafficPackageRequest
+	(*PurchaseConsoleTrafficPackageResponse)(nil), // 23: api_console.PurchaseConsoleTrafficPackageResponse
+	(*DeleteConsoleTunnelRequest)(nil),            // 24: api_console.DeleteConsoleTunnelRequest
+	(*DeleteConsoleTunnelResponse)(nil),           // 25: api_console.DeleteConsoleTunnelResponse
+	(*ConsoleDomainItem)(nil),                     // 26: api_console.ConsoleDomainItem
+	(*ListConsoleDomainsRequest)(nil),             // 27: api_console.ListConsoleDomainsRequest
+	(*ListConsoleDomainsResponse)(nil),            // 28: api_console.ListConsoleDomainsResponse
+	(*CreateConsoleDomainRequest)(nil),            // 29: api_console.CreateConsoleDomainRequest
+	(*CreateConsoleDomainResponse)(nil),           // 30: api_console.CreateConsoleDomainResponse
+	(*VerifyConsoleDomainRequest)(nil),            // 31: api_console.VerifyConsoleDomainRequest
+	(*VerifyConsoleDomainResponse)(nil),           // 32: api_console.VerifyConsoleDomainResponse
+	(*CheckConsoleDomainDNSRequest)(nil),          // 33: api_console.CheckConsoleDomainDNSRequest
+	(*CheckConsoleDomainDNSResponse)(nil),         // 34: api_console.CheckConsoleDomainDNSResponse
+	(*DeleteConsoleDomainRequest)(nil),            // 35: api_console.DeleteConsoleDomainRequest
+	(*DeleteConsoleDomainResponse)(nil),           // 36: api_console.DeleteConsoleDomainResponse
+	(*ListSort)(nil),                              // 37: common.ListSort
+	(*Status)(nil),                                // 38: common.Status
 }
 var file_api_console_proto_depIdxs = []int32{
-	35, // 0: api_console.ListConsoleDevicesRequest.sort:type_name -> common.ListSort
-	36, // 1: api_console.ListConsoleDevicesResponse.status:type_name -> common.Status
+	37, // 0: api_console.ListConsoleDevicesRequest.sort:type_name -> common.ListSort
+	38, // 1: api_console.ListConsoleDevicesResponse.status:type_name -> common.Status
 	0,  // 2: api_console.ListConsoleDevicesResponse.devices:type_name -> api_console.ConsoleDeviceItem
-	36, // 3: api_console.CreateConsoleDeviceResponse.status:type_name -> common.Status
+	38, // 3: api_console.CreateConsoleDeviceResponse.status:type_name -> common.Status
 	0,  // 4: api_console.CreateConsoleDeviceResponse.device:type_name -> api_console.ConsoleDeviceItem
-	36, // 5: api_console.GetConsoleDeviceCredentialResponse.status:type_name -> common.Status
-	36, // 6: api_console.RevokeConsoleDeviceResponse.status:type_name -> common.Status
-	36, // 7: api_console.DeleteConsoleDeviceResponse.status:type_name -> common.Status
-	35, // 8: api_console.ListConsoleTunnelsRequest.sort:type_name -> common.ListSort
-	36, // 9: api_console.ListConsoleTunnelsResponse.status:type_name -> common.Status
+	38, // 5: api_console.GetConsoleDeviceCredentialResponse.status:type_name -> common.Status
+	38, // 6: api_console.RevokeConsoleDeviceResponse.status:type_name -> common.Status
+	38, // 7: api_console.DeleteConsoleDeviceResponse.status:type_name -> common.Status
+	37, // 8: api_console.ListConsoleTunnelsRequest.sort:type_name -> common.ListSort
+	38, // 9: api_console.ListConsoleTunnelsResponse.status:type_name -> common.Status
 	11, // 10: api_console.ListConsoleTunnelsResponse.tunnels:type_name -> api_console.ConsoleTunnelItem
-	36, // 11: api_console.GetConsoleTunnelResponse.status:type_name -> common.Status
+	38, // 11: api_console.GetConsoleTunnelResponse.status:type_name -> common.Status
 	11, // 12: api_console.GetConsoleTunnelResponse.tunnel:type_name -> api_console.ConsoleTunnelItem
-	36, // 13: api_console.CreateConsoleTunnelResponse.status:type_name -> common.Status
+	38, // 13: api_console.CreateConsoleTunnelResponse.status:type_name -> common.Status
 	11, // 14: api_console.CreateConsoleTunnelResponse.tunnel:type_name -> api_console.ConsoleTunnelItem
-	36, // 15: api_console.UpdateConsoleTunnelResponse.status:type_name -> common.Status
+	38, // 15: api_console.UpdateConsoleTunnelResponse.status:type_name -> common.Status
 	11, // 16: api_console.UpdateConsoleTunnelResponse.tunnel:type_name -> api_console.ConsoleTunnelItem
-	36, // 17: api_console.SetConsoleTunnelStoppedResponse.status:type_name -> common.Status
+	38, // 17: api_console.SetConsoleTunnelStoppedResponse.status:type_name -> common.Status
 	11, // 18: api_console.SetConsoleTunnelStoppedResponse.tunnel:type_name -> api_console.ConsoleTunnelItem
-	36, // 19: api_console.DeleteConsoleTunnelResponse.status:type_name -> common.Status
-	36, // 20: api_console.ListConsoleDomainsResponse.status:type_name -> common.Status
-	24, // 21: api_console.ListConsoleDomainsResponse.domains:type_name -> api_console.ConsoleDomainItem
-	36, // 22: api_console.CreateConsoleDomainResponse.status:type_name -> common.Status
-	24, // 23: api_console.CreateConsoleDomainResponse.domain:type_name -> api_console.ConsoleDomainItem
-	36, // 24: api_console.VerifyConsoleDomainResponse.status:type_name -> common.Status
-	24, // 25: api_console.VerifyConsoleDomainResponse.domain:type_name -> api_console.ConsoleDomainItem
-	36, // 26: api_console.CheckConsoleDomainDNSResponse.status:type_name -> common.Status
-	24, // 27: api_console.CheckConsoleDomainDNSResponse.domain:type_name -> api_console.ConsoleDomainItem
-	36, // 28: api_console.DeleteConsoleDomainResponse.status:type_name -> common.Status
-	29, // [29:29] is the sub-list for method output_type
-	29, // [29:29] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	38, // 19: api_console.PurchaseConsoleTrafficPackageResponse.status:type_name -> common.Status
+	11, // 20: api_console.PurchaseConsoleTrafficPackageResponse.tunnel:type_name -> api_console.ConsoleTunnelItem
+	38, // 21: api_console.DeleteConsoleTunnelResponse.status:type_name -> common.Status
+	38, // 22: api_console.ListConsoleDomainsResponse.status:type_name -> common.Status
+	26, // 23: api_console.ListConsoleDomainsResponse.domains:type_name -> api_console.ConsoleDomainItem
+	38, // 24: api_console.CreateConsoleDomainResponse.status:type_name -> common.Status
+	26, // 25: api_console.CreateConsoleDomainResponse.domain:type_name -> api_console.ConsoleDomainItem
+	38, // 26: api_console.VerifyConsoleDomainResponse.status:type_name -> common.Status
+	26, // 27: api_console.VerifyConsoleDomainResponse.domain:type_name -> api_console.ConsoleDomainItem
+	38, // 28: api_console.CheckConsoleDomainDNSResponse.status:type_name -> common.Status
+	26, // 29: api_console.CheckConsoleDomainDNSResponse.domain:type_name -> api_console.ConsoleDomainItem
+	38, // 30: api_console.DeleteConsoleDomainResponse.status:type_name -> common.Status
+	31, // [31:31] is the sub-list for method output_type
+	31, // [31:31] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_api_console_proto_init() }
@@ -2356,7 +2618,7 @@ func file_api_console_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_console_proto_rawDesc), len(file_api_console_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

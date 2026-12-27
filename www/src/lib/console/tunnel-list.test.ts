@@ -8,6 +8,17 @@ const baseTunnel = {
   version: 3,
   runningVersion: 3,
   createdAt: "2026-12-01T08:00:00Z",
+  bandwidthLimitMbps: 0,
+  quotaBytes: 0,
+  quotaCycleStartedAt: 0,
+  quotaCycleEndsAt: 0,
+  quotaCycleUsedOutBytes: 0,
+  packageBalanceBytes: 0,
+  quotaRemainingBytes: 0,
+  quotaBlocked: false,
+  quotaBlockedAt: 0,
+  quotaUnlimited: true,
+  stopped: false,
 }
 
 const tunnels: ConsoleTunnel[] = [

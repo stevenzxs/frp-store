@@ -2,6 +2,7 @@ package server
 
 import (
 	"github.com/VaalaCat/frp-panel/biz/master/agent"
+	bizquota "github.com/VaalaCat/frp-panel/biz/master/quota"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/dao"
@@ -29,6 +30,9 @@ func ReportFRPTraffic(ctx *app.Context, req *pb.ReportFRPTrafficRequest) (*pb.Co
 		return nil, err
 	}
 	if err := dao.NewMutation(ctx).SaveFRPTraffic(server, req); err != nil {
+		return nil, err
+	}
+	if err := bizquota.ApplyTrafficReport(ctx, server, req); err != nil {
 		return nil, err
 	}
 	return &pb.CommonResponse{Status: &pb.Status{Code: pb.RespCode_RESP_CODE_SUCCESS, Message: "received"}}, nil

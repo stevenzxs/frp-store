@@ -45,6 +45,7 @@ type Mutation interface {
 	WireGuardMutation
 	WorkerMutation
 	UserGroupMutation
+	FRPQuotaMutation
 }
 
 // queryImpl/mutationImpl 是具体表级实现的基础结构（持有 ctx）。
@@ -99,6 +100,7 @@ type compositeMutation struct {
 	WireGuardMutation
 	WorkerMutation
 	UserGroupMutation
+	FRPQuotaMutation
 }
 
 func NewQuery(ctx *app.Context) Query {
@@ -144,6 +146,7 @@ func NewMutation(ctx *app.Context) Mutation {
 		WireGuardMutation:     newWireGuardMutation(base),
 		WorkerMutation:        newWorkerMutation(base),
 		UserGroupMutation:     newUserGroupMutation(base),
+		FRPQuotaMutation:      &frpQuotaMutation{base},
 	}
 }
 

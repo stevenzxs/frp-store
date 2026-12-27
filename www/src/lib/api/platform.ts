@@ -3,6 +3,8 @@ import {
   GetPlatformInfoResponse,
   GetPlatformOverviewResponse,
   GetPlatformInfoRequest,
+  GetTunnelPlansRequest,
+  GetTunnelPlansResponse,
   PublicNodesResponse,
 } from "../pb/api_user"
 import {
@@ -90,6 +92,20 @@ export function getPublicNodes(options?: RequestOptions): Promise<PublicNodesRes
     "GET",
     GetPlatformInfoRequest,
     PublicNodesResponse,
+    undefined,
+    options
+  )
+}
+
+// getTunnelPlans 读取控制台创建隧道与购买流量包可选的档位与限制。
+export function getTunnelPlans(
+  options?: RequestOptions
+): Promise<GetTunnelPlansResponse> {
+  return request(
+    "/api/v2/platform/tunnel_plans",
+    "GET",
+    GetTunnelPlansRequest,
+    GetTunnelPlansResponse,
     undefined,
     options
   )
