@@ -6,7 +6,7 @@ import { mapPublicNode } from "./public-nodes"
 test("mapPublicNode projects backend gateway nodes without inventing metadata", () => {
   const node = mapPublicNode({
     ...PublicNodeItem.create(),
-    id: "agent-1",
+    id: "srv-1",
     name: "edge-shanghai",
     online: true,
     publicHosts: ["tunnel.example.com"],
@@ -18,7 +18,7 @@ test("mapPublicNode projects backend gateway nodes without inventing metadata", 
     bandwidthMbps: 100,
     note: "电信 BGP",
   })
-  assert.equal(node.id, "agent-1")
+  assert.equal(node.id, "srv-1")
   assert.equal(node.name, "edge-shanghai")
   assert.equal(node.status, "online")
   assert.equal(node.region, "")

@@ -44,6 +44,12 @@ func TestPublicNodesHandler(t *testing.T) {
 	require.NoError(t, db.Create(&server).Error)
 	require.NoError(t, db.Model(&server).Update("access_hosts", `["tunnel.example.com"]`).Error)
 	require.NoError(t, db.Model(&server).Update("sharing", `{"enabled":true,"protocols":["tcp","udp"],"port_range_start":30000,"port_range_end":30010,"bandwidth_mbps":100,"note":"电信 BGP"}`).Error)
+	// 同一节点上未开启共享的网关不应覆盖已共享网关，即使其 frp_server_id 排序更靠前。
+	unshared := models.FRPServer{
+		FRPServerID: "srv-0", Name: "edge-unshared", TenantID: 1, OwnerUserID: 1,
+		AgentID: ptrStr("public-agent"), ConfigMode: models.FRPConfigModeStructured,
+	}
+	require.NoError(t, db.Create(&unshared).Error)
 
 	token := conf.GetJWTWithAllPermission(config, 1)
 	router := gin.New()
@@ -81,7 +87,7 @@ func TestPublicNodesHandler(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal([]byte(body), &envelope))
 	require.Len(t, envelope.Body.Nodes, 1)
-	require.Equal(t, "public-agent", envelope.Body.Nodes[0].ID)
+	require.Equal(t, "srv-1", envelope.Body.Nodes[0].ID)
 	require.Equal(t, "edge-shanghai", envelope.Body.Nodes[0].Name)
 	require.Equal(t, []string{"tunnel.example.com"}, envelope.Body.Nodes[0].PublicHosts)
 	require.True(t, envelope.Body.Nodes[0].Shared)
@@ -89,6 +95,27 @@ func TestPublicNodesHandler(t *testing.T) {
 	require.Equal(t, "30000-30010", envelope.Body.Nodes[0].PortRange)
 	require.EqualValues(t, 100, envelope.Body.Nodes[0].BandwidthMbps)
 	require.Equal(t, "电信 BGP", envelope.Body.Nodes[0].Note)
+
+	// 关闭共享后回退到该节点上的网关（仍标记为未共享），不再回退到 AgentID。
+	require.NoError(t, db.Model(&server).Update("sharing", `{"enabled":false}`).Error)
+	closedReq := httptest.NewRequest(http.MethodGet, "/api/v2/platform/public-nodes", strings.NewReader("{}"))
+	closedReq.Header.Set("Content-Type", "application/json")
+	closedReq.Header.Set(defs.AuthorizationKey, token)
+	closedResult := httptest.NewRecorder()
+	router.ServeHTTP(closedResult, closedReq)
+	require.Equal(t, http.StatusOK, closedResult.Code)
+	var closedEnvelope struct {
+		Body struct {
+			Nodes []struct {
+				ID     string `json:"id"`
+				Shared bool   `json:"shared"`
+			} `json:"nodes"`
+		} `json:"body"`
+	}
+	require.NoError(t, json.Unmarshal(closedResult.Body.Bytes(), &closedEnvelope))
+	require.Len(t, closedEnvelope.Body.Nodes, 1)
+	require.Equal(t, "srv-0", closedEnvelope.Body.Nodes[0].ID)
+	require.False(t, closedEnvelope.Body.Nodes[0].Shared)
 }
 
 func ptrStr(s string) *string { return &s }

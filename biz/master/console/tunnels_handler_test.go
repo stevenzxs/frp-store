@@ -148,6 +148,53 @@ func TestConsoleHTTPSTunnelIdempotentRetryWithBoundDomain(t *testing.T) {
 	}
 }
 
+func TestConsolePublicNodeIDCreatesTunnelAndFilters(t *testing.T) {
+	router, alice, bob := setupConsoleRouter(t)
+	gatewayID := createSharedGateway(t, router, alice)
+
+	device := &pb.CreateConsoleDeviceResponse{}
+	require.Equal(t, 200, consolePost(t, router, bob, "/devices/create", &pb.CreateConsoleDeviceRequest{Name: "bob-public-nas"}, device))
+	deviceID := device.GetDevice().GetAgentId()
+
+	// 控制台节点列表来自 public-nodes；其返回的 id 必须可直接用于创建隧道。
+	nodeReq := httptest.NewRequest(http.MethodGet, "/api/v2/platform/public-nodes", nil)
+	nodeReq.Header.Set(defs.AuthorizationKey, bob)
+	nodeRes := httptest.NewRecorder()
+	router.ServeHTTP(nodeRes, nodeReq)
+	require.Equal(t, http.StatusOK, nodeRes.Code)
+	var envelope struct {
+		Code int `json:"code"`
+		Body struct {
+			Nodes []struct {
+				ID     string `json:"id"`
+				Name   string `json:"name"`
+				Shared bool   `json:"shared"`
+			} `json:"nodes"`
+		} `json:"body"`
+	}
+	require.NoError(t, json.Unmarshal(nodeRes.Body.Bytes(), &envelope))
+	require.Equal(t, 200, envelope.Code, nodeRes.Body.String())
+	require.Len(t, envelope.Body.Nodes, 1)
+	require.Equal(t, gatewayID, envelope.Body.Nodes[0].ID)
+	require.True(t, envelope.Body.Nodes[0].Shared)
+
+	publicNodeID := envelope.Body.Nodes[0].ID
+	created := &pb.CreateConsoleTunnelResponse{}
+	require.Equal(t, 200, consolePost(t, router, bob, "/tunnels/create", &pb.CreateConsoleTunnelRequest{
+		Name: "public-node-tunnel", Protocol: "tcp", DeviceId: deviceID, NodeId: publicNodeID,
+		LocalAddress: "127.0.0.1", LocalPort: 8080,
+	}, created))
+	tunnel := created.GetTunnel()
+	require.NotEmpty(t, tunnel.GetId())
+	require.Equal(t, gatewayID, tunnel.GetNodeId())
+
+	// 隧道列表按节点过滤使用同一个 id。
+	list := &pb.ListConsoleTunnelsResponse{}
+	require.Equal(t, 200, consolePost(t, router, bob, "/tunnels/list", &pb.ListConsoleTunnelsRequest{NodeId: publicNodeID}, list))
+	require.EqualValues(t, 1, list.GetTotal())
+	require.Equal(t, tunnel.GetId(), list.GetTunnels()[0].GetId())
+}
+
 func TestConsoleHTTPSTunnelOnRawGateway(t *testing.T) {
 	router, alice, bob := setupConsoleRouter(t)
 	stub := &stubDomainResolver{}

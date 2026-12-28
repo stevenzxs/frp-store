@@ -21,6 +21,8 @@ type PlatformQuery interface {
 
 // PublicNode 是面向所有登录用户开放的中转节点脱敏视图。
 type PublicNode struct {
+	// ServerID 是共享网关对应的 FRPServerID，用作控制台创建隧道等接口的 nodeId。
+	ServerID      string
 	AgentID       string
 	Name          string
 	LastSeenAt    time.Time
@@ -168,32 +170,38 @@ func (q *platformQuery) ListPublicNodes() ([]PublicNode, error) {
 	}
 	var servers []models.FRPServer
 	if err := db.Select("frp_server_id", "agent_id", "access_hosts", "sharing").
-		Where("agent_id IN ?", ids).Find(&servers).Error; err != nil {
+		Where("agent_id IN ?", ids).Order("frp_server_id ASC").Find(&servers).Error; err != nil {
 		return nil, err
 	}
-	byAgent := make(map[string][]string)
 	counts := make(map[string]int)
-	sharingByAgent := make(map[string]models.FRPServerSharing)
+	chosenByAgent := make(map[string]models.FRPServer)
 	for _, server := range servers {
 		if server.AgentID == nil {
 			continue
 		}
-		counts[*server.AgentID]++
-		byAgent[*server.AgentID] = append(byAgent[*server.AgentID], server.AccessHosts...)
-		if sharing := server.Sharing.Data(); sharing.Enabled {
-			sharingByAgent[*server.AgentID] = sharing
+		agentID := *server.AgentID
+		counts[agentID]++
+		// 同一节点上优先选已开启共享的网关；多个共享网关时按 frp_server_id 升序取第一个，保证确定性。
+		current, exists := chosenByAgent[agentID]
+		if !exists || (!current.Sharing.Data().Enabled && server.Sharing.Data().Enabled) {
+			chosenByAgent[agentID] = server
 		}
 	}
 	result := make([]PublicNode, 0, len(agents))
 	for _, agent := range agents {
+		chosen, ok := chosenByAgent[agent.AgentID]
+		if !ok {
+			continue
+		}
 		node := PublicNode{
+			ServerID:    chosen.FRPServerID,
 			AgentID:     agent.AgentID,
 			Name:        agent.Name,
 			LastSeenAt:  agent.LastSeenAt,
-			PublicHosts: byAgent[agent.AgentID],
+			PublicHosts: chosen.AccessHosts,
 			ServerCount: counts[agent.AgentID],
 		}
-		if sharing, ok := sharingByAgent[agent.AgentID]; ok {
+		if sharing := chosen.Sharing.Data(); sharing.Enabled {
 			node.Shared = true
 			node.Protocols = sharing.Protocols
 			node.PortRange = fmt.Sprintf("%d-%d", sharing.PortRangeStart, sharing.PortRangeEnd)

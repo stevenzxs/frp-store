@@ -27,7 +27,8 @@ func GetPublicNodesHandler(c *app.Context, _ *pb.GetPlatformInfoRequest) (*pb.Pu
 			seenAt = node.LastSeenAt.UnixMilli()
 		}
 		items = append(items, &pb.PublicNodeItem{
-			Id:            node.AgentID,
+			// 控制台按 nodeId 创建隧道/过滤与检查域名 DNS，统一返回共享网关的 frp_server_id。
+			Id:            node.ServerID,
 			Name:          node.Name,
 			Online:        online,
 			PublicHosts:   node.PublicHosts,
