@@ -344,6 +344,16 @@ func TestInstallAdminNodeSuccessFlow(t *testing.T) {
 	require.Equal(t, "上海节点", initialNode["name"])
 	require.Equal(t, "sh-01", initialNode["code"])
 	require.Equal(t, "offline", initialNode["status"])
+	initialGateway := initialNode["gateway"].(map[string]any)
+	require.Equal(t, "上海节点-gateway", initialGateway["name"])
+	require.Equal(t, []any{"tcp://127.0.0.1:7000"}, initialGateway["connectUrls"])
+	require.Equal(t, true, initialGateway["sharingEnabled"])
+	gatewayID := initialGateway["frpServerId"].(string)
+	require.NotEmpty(t, gatewayID)
+	var createdServers []models.FRPServer
+	require.NoError(t, env.db.Where("agent_id = ?", agentID).Find(&createdServers).Error)
+	require.Len(t, createdServers, 1)
+	require.Equal(t, gatewayID, createdServers[0].FRPServerID)
 	require.NotContains(t, raw, password)
 
 	targetMu.Lock()
@@ -383,6 +393,7 @@ func TestInstallAdminNodeSuccessFlow(t *testing.T) {
 	finalNode := finalBody["node"].(map[string]any)
 	require.Equal(t, agentID, finalNode["id"])
 	require.Equal(t, "online", finalNode["status"])
+	require.Equal(t, gatewayID, finalNode["gateway"].(map[string]any)["frpServerId"])
 
 	var stored models.Agent
 	require.NoError(t, env.db.Where("agent_id = ?", agentID).First(&stored).Error)
@@ -445,6 +456,7 @@ func TestInstallAdminNodeSuccessFlow(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, string(snapshotJSON), password)
 	require.NotContains(t, string(snapshotJSON), stored.Secret)
+	require.Contains(t, string(snapshotJSON), gatewayID)
 }
 
 func TestInstallAdminNodeRollbackBeforeInstall(t *testing.T) {
@@ -547,11 +559,14 @@ func TestInstallAdminNodeRollbackBeforeInstall(t *testing.T) {
 				}
 			}
 			message := finalBody["message"].(string)
-			require.Contains(t, message, "已回滚删除新创建的 Agent 节点记录")
+			require.Contains(t, message, "已回滚删除新创建的 Agent 节点记录及默认网关")
 			require.Nil(t, finalBody["node"], "回滚后节点记录应已删除")
 			var count int64
 			require.NoError(t, env.db.Model(&models.Agent{}).Where("agent_id = ?", agentID).Count(&count).Error)
 			require.Zero(t, count)
+			var gatewayCount int64
+			require.NoError(t, env.db.Model(&models.FRPServer{}).Where("agent_id = ?", agentID).Count(&gatewayCount).Error)
+			require.Zero(t, gatewayCount, "早期失败回滚应同时删除默认网关")
 			require.NotContains(t, finalRaw, password)
 			if tc.expectCleanup {
 				cleanupSeen := false
@@ -642,10 +657,15 @@ func TestInstallAdminNodeKeepsAgentAfterInstallAndStartFailure(t *testing.T) {
 			}
 			message := finalBody["message"].(string)
 			require.Contains(t, message, tc.wantMessage)
+			require.Contains(t, message, "默认网关已保留")
 			var stored models.Agent
 			require.NoError(t, env.db.Where("agent_id = ?", agentID).First(&stored).Error, "安装/启动阶段失败应保留 Agent 记录")
+			var gatewayCount int64
+			require.NoError(t, env.db.Model(&models.FRPServer{}).Where("agent_id = ?", agentID).Count(&gatewayCount).Error)
+			require.EqualValues(t, 1, gatewayCount, "安装/启动阶段失败应保留默认网关")
 			require.NotNil(t, finalBody["node"], "节点记录保留后 status 应返回节点最新状态")
 			require.Equal(t, "offline", finalBody["node"].(map[string]any)["status"])
+			require.NotNil(t, finalBody["node"].(map[string]any)["gateway"])
 			require.NotContains(t, finalRaw, password)
 			require.NotContains(t, finalRaw, stored.Secret)
 			if tc.failOn == "install" {
@@ -711,14 +731,19 @@ func TestInstallAdminNodeWaitOnlineTimeout(t *testing.T) {
 	require.Contains(t, message, "Master 对外地址")
 	require.Contains(t, message, "https://frp.example.com")
 	require.Contains(t, message, "journalctl -u frpp-agent-v02")
+	require.Contains(t, message, "默认网关已保留")
 	// 安装/启动成功、只等待超时：保留 Agent 记录并显示离线。
 	require.Equal(t, installStepSuccess, findInstallStep(t, finalBody, "install")["status"])
 	require.Equal(t, installStepSuccess, findInstallStep(t, finalBody, "start")["status"])
 	require.NotNil(t, finalBody["node"])
 	require.Equal(t, agentID, finalBody["node"].(map[string]any)["id"])
 	require.Equal(t, "offline", finalBody["node"].(map[string]any)["status"])
+	require.NotNil(t, finalBody["node"].(map[string]any)["gateway"])
 	var stored models.Agent
 	require.NoError(t, env.db.Where("agent_id = ?", agentID).First(&stored).Error)
+	var gatewayCount int64
+	require.NoError(t, env.db.Model(&models.FRPServer{}).Where("agent_id = ?", agentID).Count(&gatewayCount).Error)
+	require.EqualValues(t, 1, gatewayCount, "等待超时应保留默认网关")
 	require.NotContains(t, finalRaw, password)
 	require.NotContains(t, finalRaw, stored.Secret)
 }

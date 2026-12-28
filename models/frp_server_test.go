@@ -180,3 +180,24 @@ func TestRawPlatformAuthRequiresNode(t *testing.T) {
 	server.AgentID = nil
 	require.Error(t, server.Validate())
 }
+
+func TestValidateAccessHostLengthAndLabels(t *testing.T) {
+	validLong := strings.Repeat("a", 63) + "." + strings.Repeat("b", 63) + "." + strings.Repeat("c", 63) + "." + strings.Repeat("d", 57) + ".com"
+	require.Len(t, validLong, 253)
+	for _, host := range []string{"edge.example.com", "a.example.com", "203.0.113.10", "::1", validLong} {
+		require.NoError(t, ValidateAccessHost(host), host)
+	}
+	for _, host := range []string{
+		strings.Repeat("a", 300) + ".example.com",
+		strings.Repeat("a", 64) + ".example.com",
+		"bad_host.example.com",
+		"-bad.example.com",
+		"bad-.example.com",
+		"bad..example.com",
+		"0.0.0.0",
+		"example.com:80",
+		"example.com/path",
+	} {
+		require.Error(t, ValidateAccessHost(host), host)
+	}
+}

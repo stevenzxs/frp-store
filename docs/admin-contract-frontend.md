@@ -361,15 +361,22 @@
 | 路径 | 请求 | 响应 |
 | --- | --- | --- |
 | `POST /api/v2/admin/nodes/list` | `{ page, page_size, keyword, status, region, sort? }` | `nodes: repeated AdminNodeItem`, `total` |
-| `POST /api/v2/admin/nodes/create` | `{ name, code?, region, status?, remark? }` | `node: AdminNodeItem` |
+| `POST /api/v2/admin/nodes/create` | `{ name, code?, region, status?, remark?, gateway?: AdminNodeGatewayOptions }` | `node: AdminNodeItem`（含 `gateway`） |
 | `POST /api/v2/admin/nodes/update` | `{ id, name, region, status, remark?, expected_version? }` | `node: AdminNodeItem` |
 | `POST /api/v2/admin/nodes/check` | `{ id }` | `node: AdminNodeItem`（重新检查状态/负载） |
 | `POST /api/v2/admin/nodes/delete` | `{ id }` | `{}` |
+| `POST /api/v2/admin/nodes/gateway/ensure` | `{ id, gateway?: AdminNodeGatewayOptions }` | `{ status, node: AdminNodeItem, gateway: AdminNodeGateway, created: bool }`（已有网关时直接返回且 `created=false`，权限 `admin:node:update`） |
 
-- `POST /api/v2/admin/nodes/install`：请求 `{ name, code?, region?, remark?, ssh_host, ssh_port?(默认22), ssh_user, ssh_password, api_url?, release_tag?, binary_source?(auto|github|master) }`，响应 `{ task_id, node: AdminNodeItem, state:"pending", message? }`；`ssh_password` 仅本次内存使用，不回显/不落库/不写日志。
+- `POST /api/v2/admin/nodes/install`：请求 `{ name, code?, region?, remark?, ssh_host, ssh_port?(默认22), ssh_user, ssh_password, api_url?, release_tag?, binary_source?(auto|github|master), gateway?: AdminNodeGatewayOptions }`，响应 `{ task_id, node: AdminNodeItem, state:"pending", message? }`；`ssh_password` 仅本次内存使用，不回显/不落库/不写日志。
 - `POST /api/v2/admin/nodes/install/status`：请求 `{ task_id }`，响应 `{ task_id, state(pending|running|success|failed), message, node?: AdminNodeItem（最新状态；回滚删除时为空）, steps: repeated AdminNodeInstallStep{ key, label, status(pending|running|success|failed), detail } }`；步骤依次为 `connect/probe/download/install/start/wait_online`，未知任务 404，任务按创建管理员隔离。
 
-`AdminNodeItem`：`id, name, code, region, status(online|maintenance|offline), load_percent(int32, -1=未知), tunnel_count, version, updated_at, last_seen_at, remark`。
+`AdminNodeItem`：`id, name, code, region, status(online|maintenance|offline), load_percent(int32, -1=未知), tunnel_count, version, updated_at, last_seen_at, remark, gateway?: AdminNodeGateway`；无网关时 `gateway` 为空。
+
+- 默认网关（新建节点自动创建，字段号见 proto）：
+  - `AdminNodeGatewayOptions`：`name=1, connect_urls=2, bind_addr=3, bind_port=4, sharing_enabled?=5, gateway_name?=6, sharing_protocols=7, sharing_port_start=8, sharing_port_end=9, access_hosts=10`（空/0 回退默认值；`gateway_name` 优先于 `name`）。
+  - 默认值：`connect_urls=["tcp://127.0.0.1:7000"]`、`bind_addr="0.0.0.0"`、`bind_port=7000`、`sharing_enabled=true`、`sharing_protocols=["tcp","udp"]`、`sharing_port_start=30000`、`sharing_port_end=30999`、`access_hosts=[]`、名称 `truncateRunes(节点名,247)+"-gateway"`（始终保留后缀，总长 ≤255；显式覆盖名称按 255 rune 截断整名）。`bind_port` 请求留空/0 回退 7000，负数或 >65535 返回 400，前端表单必填 1..65535；`sharing_enabled=false` 时显式传入的共享协议/端口范围仍需合法（`tcp/udp/http/https`，1..65535 且 start≤end）；`access_hosts` 域名总长 ≤253、label 1..63 且仅字母数字/连字符且首尾非连字符（IP 保持非通配校验）。
+  - `AdminNodeGateway`：`frp_server_id=1, name=2, connect_urls=3, bind_addr=4, bind_port=5, platform_auth=6, sharing_enabled=7, sharing_protocols=8, sharing_port_start=9, sharing_port_end=10, config_mode=11`（`structured`/`raw`）`, desired_state=12`（`RUNNING`/`STOPPED`）`, access_hosts=13, version=14`。
+  - 节点列表/详情/创建/更新/check/安装状态/导出均返回或包含网关信息；导出 CSV 前 8 列不变，追加 `网关名称,网关ID,默认地址,监听地址,监听端口,共享状态,共享协议,共享端口范围`。
 - 导出：前端按当前筛选调用 `nodes/list`（`page_size=1000` 或后端支持大页）生成 CSV 下载；无需独立导出接口（或在 §7 确认 backend 是否提供 `admin/nodes/export`）。
 
 ### 6.4 隧道管理
@@ -384,7 +391,7 @@
 `AdminTunnelItem`：`id, name, protocol, status(running|pending_update|pending_connect|node_offline|apply_failed|stopped), user_id, user_name, node_id, node_name, public_entry, local_address, local_port, remote_port, public_url, version, created_at, updated_at`。
 - 状态显示映射：运行中/待更新/待接入/节点离线/应用失败/已停用（前端统一由 status 映射，不自行推断）。
 - 卡片视图复用同一 `tunnels/list`，仅 `page_size=8` 与呈现方式不同。
-- 新增转发弹窗的「所属用户」「中转节点」可选列表：复用现有 `/api/v2/user/get` 不够，请 backend 提供轻量选项接口或复用 admin 列表——建议 `POST /api/v2/admin/options/get` 返回 `{ users: [{id, username}], nodes: [{id, name, code}], domains: [{id, hostname}], roles: [{id, key, name}] }`（供新增隧道/域名/用户弹窗下拉）。
+- 新增转发弹窗的「所属用户」「中转节点」可选列表：`POST /api/v2/admin/options/get` 返回 `{ users, nodes(Agent 列表兼容保留), gateways, domains, roles }`；新增隧道应取 `gateways` 中的 `id`（=共享网关 `frp_server_id`）作为 `node_id`（共享网关排在前面，`shared=true` 才可用于控制台隧道创建）。
 
 ### 6.5 域名管理
 | 路径 | 请求 | 响应 |
@@ -438,7 +445,7 @@
 - 保存后立即生效（含注册邮箱验证码开关影响 `register-status.code_required`）；「恢复默认」由前端将表单恢复为默认值（`default_theme=light`、`show_footer=true`、`watermark=false`、SMTP 保持当前、加密方式 `ssl_tls`、验证码开、2FA 关、轮换说明静态），点击「保存设置」后提交后端。
 
 ### 6.9 选项接口（建议新增，供弹窗下拉）
-`POST /api/v2/admin/options/get`：请求 `{}`；响应 `{ users: [{ id, username, email }], nodes: [{ id, name, code }], domains: [{ id, hostname }], roles: [{ id, key, name }] }`。若 backend 用其他方式复用现有列表接口也可，前端会按实际调整。
+`POST /api/v2/admin/options/get`：请求 `{ user_id?, only_verified_domains? }`；响应 `{ users: [{ id, username, email }], nodes: [{ id, name, code }], gateways: [{ id(frp_server_id), name, node_id, node_name, shared, protocols, port_range_start, port_range_end, connect_urls, bind_addr, bind_port }], domains: [{ id, hostname, user_id, user_name, verify_status, verified, bound }], roles: [{ id, key, name }] }`。`gateways` 覆盖全部 FRP 网关并优先返回共享网关；`domains` 按“已验证且未绑定优先”排序，可按 `user_id`/`only_verified_domains` 在服务端过滤，也可由前端用 `user_id`/`verified`/`bound` 过滤。
 
 ### 6.10 软件下载（backend 新增）
 | 路径 | 请求 | 响应 |

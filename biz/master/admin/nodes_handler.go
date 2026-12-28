@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	frpserver "github.com/VaalaCat/frp-panel/biz/master/frp/server"
 	"github.com/VaalaCat/frp-panel/models"
 	"github.com/VaalaCat/frp-panel/pb"
 	"github.com/VaalaCat/frp-panel/services/app"
@@ -101,7 +102,103 @@ func nodeTunnelCounts(db *gorm.DB, agentIDs []string) map[string]int64 {
 	return counts
 }
 
-func adminNodeItemFromAgent(ctx *app.Context, agent *models.Agent, tunnelCount int64) *pb.AdminNodeItem {
+func adminGatewayOptionsFromPB(opts *pb.AdminNodeGatewayOptions) dao.AdminNodeGatewayOptions {
+	if opts == nil {
+		return dao.AdminNodeGatewayOptions{}
+	}
+	out := dao.AdminNodeGatewayOptions{
+		Name:             opts.GetName(),
+		ConnectURLs:      append([]string(nil), opts.GetConnectUrls()...),
+		BindAddr:         opts.GetBindAddr(),
+		BindPort:         int(opts.GetBindPort()),
+		SharingProtocols: append([]string(nil), opts.GetSharingProtocols()...),
+		SharingPortStart: int(opts.GetSharingPortStart()),
+		SharingPortEnd:   int(opts.GetSharingPortEnd()),
+		AccessHosts:      append([]string(nil), opts.GetAccessHosts()...),
+	}
+	if opts.SharingEnabled != nil {
+		value := opts.GetSharingEnabled()
+		out.SharingEnabled = &value
+	}
+	if opts.GatewayName != nil {
+		out.GatewayName = opts.GetGatewayName()
+	}
+	return out
+}
+
+func adminNodeGatewayFromServer(server *models.FRPServer) *pb.AdminNodeGateway {
+	if server == nil || server.FRPServerID == "" {
+		return nil
+	}
+	config := server.ServerConfig.Data()
+	sharing := server.Sharing.Data()
+	configMode := string(server.ConfigMode)
+	desiredState := "STOPPED"
+	switch server.DesiredState {
+	case pb.FRPDesiredState_FRP_DESIRED_STATE_RUNNING:
+		desiredState = "RUNNING"
+	case pb.FRPDesiredState_FRP_DESIRED_STATE_STOPPED:
+		desiredState = "STOPPED"
+	}
+	return &pb.AdminNodeGateway{
+		FrpServerId:      server.FRPServerID,
+		Name:             server.Name,
+		ConnectUrls:      append([]string(nil), server.ConnectURLs...),
+		BindAddr:         config.BindAddr,
+		BindPort:         int32(config.BindPort),
+		PlatformAuth:     server.PlatformAuth,
+		SharingEnabled:   sharing.Enabled,
+		SharingProtocols: append([]string(nil), sharing.Protocols...),
+		SharingPortStart: int32(sharing.PortRangeStart),
+		SharingPortEnd:   int32(sharing.PortRangeEnd),
+		ConfigMode:       configMode,
+		DesiredState:     desiredState,
+		AccessHosts:      append([]string(nil), server.AccessHosts...),
+		Version:          server.Version,
+	}
+}
+
+// nodeGateways 批量加载节点网关，同节点多网关按共享优先、frp_server_id 升序挑选。
+func nodeGateways(db *gorm.DB, agentIDs []string) (map[string]*models.FRPServer, error) {
+	chosen := map[string]*models.FRPServer{}
+	if len(agentIDs) == 0 {
+		return chosen, nil
+	}
+	var servers []models.FRPServer
+	if err := db.Where("agent_id IN ?", agentIDs).Order("frp_server_id ASC").Find(&servers).Error; err != nil {
+		return nil, err
+	}
+	grouped := map[string][]models.FRPServer{}
+	for _, server := range servers {
+		if server.AgentID == nil || *server.AgentID == "" {
+			continue
+		}
+		grouped[*server.AgentID] = append(grouped[*server.AgentID], server)
+	}
+	for agentID, records := range grouped {
+		chosen[agentID] = dao.SelectNodeGatewayFromRecords(records)
+	}
+	return chosen, nil
+}
+
+func loadNodeGateway(db *gorm.DB, agentID string) (*models.FRPServer, error) {
+	servers, err := nodeGateways(db, []string{agentID})
+	if err != nil {
+		return nil, err
+	}
+	return servers[agentID], nil
+}
+
+func notifyNodeGatewayIfOnline(ctx *app.Context, agent *models.Agent, gateway *models.FRPServer) {
+	if agent == nil || gateway == nil || gateway.AgentID == nil {
+		return
+	}
+	if nodeRuntimeStatus(ctx, agent) == "online" {
+		frpserver.NotifyFRPServerChanged(ctx, *gateway.AgentID, gateway.FRPServerID, gateway.Version)
+	}
+}
+
+func adminNodeItemFromAgent(ctx *app.Context, agent *models.Agent, tunnelCount int64, gateway *models.FRPServer) *pb.AdminNodeItem {
 	if agent == nil {
 		return &pb.AdminNodeItem{}
 	}
@@ -122,6 +219,7 @@ func adminNodeItemFromAgent(ctx *app.Context, agent *models.Agent, tunnelCount i
 		UpdatedAt:   updated,
 		LastSeenAt:  lastSeen,
 		Remark:      agent.Remark,
+		Gateway:     adminNodeGatewayFromServer(gateway),
 	}
 }
 
@@ -144,9 +242,13 @@ func collectAdminNodes(ctx *app.Context, keyword, region string) ([]*pb.AdminNod
 		ids = append(ids, agents[i].AgentID)
 	}
 	counts := nodeTunnelCounts(db, ids)
+	gateways, err := nodeGateways(db, ids)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]*pb.AdminNodeItem, 0, len(agents))
 	for i := range agents {
-		items = append(items, adminNodeItemFromAgent(ctx, &agents[i], counts[agents[i].AgentID]))
+		items = append(items, adminNodeItemFromAgent(ctx, &agents[i], counts[agents[i].AgentID], gateways[agents[i].AgentID]))
 	}
 	return items, nil
 }
@@ -215,10 +317,12 @@ func CreateAdminNode(ctx *app.Context, req *pb.CreateAdminNodeRequest) (*pb.Crea
 		return nil, err
 	}
 	agent.Maintenance = maintenance
-	if err := dao.NewMutation(ctx).CreateAgent(user, agent); err != nil {
+	gateway, err := dao.NewMutation(ctx).CreateAdminNodeWithDefaultGateway(user, agent, adminGatewayOptionsFromPB(req.GetGateway()))
+	if err != nil {
 		return nil, err
 	}
-	item := adminNodeItemFromAgent(ctx, agent, 0)
+	notifyNodeGatewayIfOnline(ctx, agent, gateway)
+	item := adminNodeItemFromAgent(ctx, agent, 0, gateway)
 	return &pb.CreateAdminNodeResponse{Status: okStatus(), Node: item}, nil
 }
 
@@ -299,10 +403,14 @@ func UpdateAdminNode(ctx *app.Context, req *pb.UpdateAdminNodeRequest) (*pb.Upda
 	if err != nil {
 		return nil, err
 	}
+	gateway, err := loadNodeGateway(db, updated.AgentID)
+	if err != nil {
+		return nil, err
+	}
 	counts := nodeTunnelCounts(db, []string{updated.AgentID})
 	return &pb.UpdateAdminNodeResponse{
 		Status: okStatus(),
-		Node:   adminNodeItemFromAgent(ctx, updated, counts[updated.AgentID]),
+		Node:   adminNodeItemFromAgent(ctx, updated, counts[updated.AgentID], gateway),
 	}, nil
 }
 
@@ -313,10 +421,49 @@ func CheckAdminNode(ctx *app.Context, req *pb.CheckAdminNodeRequest) (*pb.CheckA
 	if err != nil {
 		return nil, err
 	}
+	gateway, err := loadNodeGateway(db, agent.AgentID)
+	if err != nil {
+		return nil, err
+	}
 	counts := nodeTunnelCounts(db, []string{agent.AgentID})
 	return &pb.CheckAdminNodeResponse{
 		Status: okStatus(),
-		Node:   adminNodeItemFromAgent(ctx, agent, counts[agent.AgentID]),
+		Node:   adminNodeItemFromAgent(ctx, agent, counts[agent.AgentID], gateway),
+	}, nil
+}
+
+// EnsureAdminNodeGateway 为已有节点幂等补建默认网关；已有任意网关时直接返回已有网关。
+func EnsureAdminNodeGateway(ctx *app.Context, req *pb.EnsureAdminNodeGatewayRequest) (*pb.EnsureAdminNodeGatewayResponse, error) {
+	user := currentUser(ctx)
+	if user == nil || !user.Valid() {
+		return nil, forbiddenErr("invalid admin user")
+	}
+	agentID := strings.TrimSpace(req.GetId())
+	if agentID == "" {
+		return nil, invalidErr("node id is required")
+	}
+	db := dbOf(ctx)
+	agent, err := loadAgentByID(db, agentID)
+	if err != nil {
+		return nil, err
+	}
+	gateway, created, err := dao.NewMutation(ctx).EnsureDefaultGatewayForAgent(user, agent.AgentID, adminGatewayOptionsFromPB(req.GetGateway()))
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, notFoundErr("node not found")
+		}
+		return nil, err
+	}
+	if created {
+		notifyNodeGatewayIfOnline(ctx, agent, gateway)
+	}
+	counts := nodeTunnelCounts(db, []string{agent.AgentID})
+	item := adminNodeItemFromAgent(ctx, agent, counts[agent.AgentID], gateway)
+	return &pb.EnsureAdminNodeGatewayResponse{
+		Status:  okStatus(),
+		Node:    item,
+		Gateway: adminNodeGatewayFromServer(gateway),
+		Created: created,
 	}, nil
 }
 
@@ -331,6 +478,7 @@ func DeleteAdminNode(ctx *app.Context, req *pb.DeleteAdminNodeRequest) (*pb.Dele
 	if err != nil {
 		return nil, err
 	}
+	var deletedGateways []models.FRPServer
 	if err := db.Transaction(func(tx *gorm.DB) error {
 		var current models.Agent
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("agent_id = ?", agent.AgentID).First(&current).Error; err != nil {
@@ -339,7 +487,7 @@ func DeleteAdminNode(ctx *app.Context, req *pb.DeleteAdminNodeRequest) (*pb.Dele
 		if current.Version != agent.Version {
 			return versionConflictErr("node version conflict")
 		}
-		for _, binding := range []any{&models.FRPClient{}, &models.FRPServer{}, &models.WireGuard{}, &models.Endpoint{}} {
+		for _, binding := range []any{&models.FRPClient{}, &models.WireGuard{}, &models.Endpoint{}} {
 			if !tx.Migrator().HasTable(binding) {
 				continue
 			}
@@ -351,6 +499,26 @@ func DeleteAdminNode(ctx *app.Context, req *pb.DeleteAdminNodeRequest) (*pb.Dele
 				return &app.RespError{Code: pb.RespCode_RESP_CODE_HAS_DEPENDENTS, Message: "agent still has resource bindings"}
 			}
 		}
+		var gateways []models.FRPServer
+		if err := tx.Where("agent_id = ?", agent.AgentID).Order("frp_server_id ASC").Find(&gateways).Error; err != nil {
+			return err
+		}
+		deletedGateways = gateways
+		if len(gateways) > 0 {
+			gatewayIDs := make([]string, 0, len(gateways))
+			for i := range gateways {
+				gatewayIDs = append(gatewayIDs, gateways[i].FRPServerID)
+			}
+			if tx.Migrator().HasTable(&models.FRPClient{}) {
+				var gatewayBindings int64
+				if err := tx.Model(&models.FRPClient{}).Where("frp_server_id IN ?", gatewayIDs).Count(&gatewayBindings).Error; err != nil {
+					return err
+				}
+				if gatewayBindings != 0 {
+					return &app.RespError{Code: pb.RespCode_RESP_CODE_HAS_DEPENDENTS, Message: "node gateway still has tunnel bindings; delete tunnels or gateways first"}
+				}
+			}
+		}
 		if tx.Migrator().HasTable("worker_agents") {
 			var count int64
 			if err := tx.Table("worker_agents").Where("agent_agent_id = ?", agent.AgentID).Count(&count).Error; err != nil {
@@ -358,6 +526,12 @@ func DeleteAdminNode(ctx *app.Context, req *pb.DeleteAdminNodeRequest) (*pb.Dele
 			}
 			if count != 0 {
 				return &app.RespError{Code: pb.RespCode_RESP_CODE_HAS_DEPENDENTS, Message: "agent still has resource bindings"}
+			}
+		}
+		if len(gateways) > 0 {
+			// FRPServer.Agent 外键 OnDelete:RESTRICT，必须先删网关再删 Agent。
+			if err := tx.Where("agent_id = ?", agent.AgentID).Delete(&models.FRPServer{}).Error; err != nil {
+				return err
 			}
 		}
 		deleted := tx.Where("agent_id = ? AND version = ?", agent.AgentID, agent.Version).Delete(&models.Agent{})
@@ -370,6 +544,11 @@ func DeleteAdminNode(ctx *app.Context, req *pb.DeleteAdminNodeRequest) (*pb.Dele
 		return nil
 	}); err != nil {
 		return nil, err
+	}
+	if cache := ctx.GetApp().GetFRPServerRuntimeCache(); cache != nil {
+		for i := range deletedGateways {
+			cache.Delete(agent.AgentID, deletedGateways[i].FRPServerID)
+		}
 	}
 	if connections := ctx.GetApp().GetControlConnections(); connections != nil {
 		if connector := connections.Get(agent.AgentID); connector != nil {
@@ -403,13 +582,13 @@ func ExportAdminNodes(ctx *app.Context, req *pb.ListAdminNodesRequest) (*pb.Expo
 		return nil, err
 	}
 	items = filterNodeItems(items, req.GetStatus())
-	rows := [][]string{{"节点名称", "标识", "区域", "状态", "负载", "隧道数", "版本", "更新时间"}}
+	rows := [][]string{{"节点名称", "标识", "区域", "状态", "负载", "隧道数", "版本", "更新时间", "网关名称", "网关ID", "默认地址", "监听地址", "监听端口", "共享状态", "共享协议", "共享端口范围"}}
 	for _, item := range items {
 		load := ""
 		if item.LoadPercent >= 0 {
 			load = fmt.Sprintf("%d%%", item.LoadPercent)
 		}
-		rows = append(rows, []string{
+		row := []string{
 			item.Name,
 			item.Code,
 			item.Region,
@@ -418,7 +597,28 @@ func ExportAdminNodes(ctx *app.Context, req *pb.ListAdminNodesRequest) (*pb.Expo
 			fmt.Sprintf("%d", item.TunnelCount),
 			item.Version,
 			formatTimeMs(item.UpdatedAt),
-		})
+		}
+		gatewayName, gatewayID, connectURLs, bindAddr, bindPort, shared, protocols, portRange := "", "", "", "", "", "", "", ""
+		if gateway := item.GetGateway(); gateway != nil {
+			gatewayName = gateway.GetName()
+			gatewayID = gateway.GetFrpServerId()
+			connectURLs = strings.Join(gateway.GetConnectUrls(), " ")
+			bindAddr = gateway.GetBindAddr()
+			if gateway.GetBindPort() > 0 {
+				bindPort = fmt.Sprintf("%d", gateway.GetBindPort())
+			}
+			if gateway.GetSharingEnabled() {
+				shared = "已开启"
+			} else {
+				shared = "未开启"
+			}
+			protocols = strings.Join(gateway.GetSharingProtocols(), ",")
+			if gateway.GetSharingPortStart() > 0 || gateway.GetSharingPortEnd() > 0 {
+				portRange = fmt.Sprintf("%d-%d", gateway.GetSharingPortStart(), gateway.GetSharingPortEnd())
+			}
+		}
+		row = append(row, gatewayName, gatewayID, connectURLs, bindAddr, bindPort, shared, protocols, portRange)
+		rows = append(rows, row)
 	}
 	content, err := csvString(rows)
 	if err != nil {

@@ -133,7 +133,7 @@ function validateAddressRows(
     return valid(text) ? undefined : "invalid"
   })
 }
-function isConnectUrl(connectUrl: string) {
+export function isConnectUrl(connectUrl: string) {
   try {
     const url = new URL(connectUrl)
     const explicitPort = connectUrl.match(

@@ -1982,13 +1982,14 @@
         "status": "狀態",
         "tunnels": "隧道數",
         "updatedAt": "更新時間",
-        "version": "軟體版本"
+        "version": "軟體版本",
+        "gateway": "閘道"
       },
       "createAction": "新增節點",
       "createDescription": "新增一個接入節點",
       "createTitle": "新增節點",
-      "created": "節點已新增",
-      "deleteDescription": "刪除後該節點及其上的隧道將不可用，無法恢復。",
+      "created": "節點已新增並自動建立預設閘道",
+      "deleteDescription": "刪除後該節點及其上的隧道將無法使用，無法復原；同時會刪除該節點的預設閘道。若預設閘道下仍有隧道或用戶端依賴，會提示先刪除相關隧道。",
       "deleteTitle": "刪除節點「{{name}}」？",
       "deleted": "節點已刪除",
       "disableDescription": "停用後該節點上的隧道將停止转发。",
@@ -2075,14 +2076,59 @@
         "successNotice": "安裝完成，節點已上線",
         "failedNotice": "安裝失敗，請檢查下方失敗步驟詳情",
         "done": "完成",
-        "close": "關閉"
+        "close": "關閉",
+        "gateway": "預設閘道",
+        "gatewayRolledBack": "預設閘道已隨節點回滾刪除"
       },
       "filters": {
         "region": "區域",
         "status": "狀態"
       },
       "searchPlaceholder": "搜尋節點名稱或識別碼…",
-      "updated": "節點已更新"
+      "updated": "節點已更新",
+      "gateway": {
+        "title": "預設閘道（自動建立）",
+        "description": "儲存/開始安裝時自動為該節點建立並綁定一個預設閘道，無需再手動建立閘道。",
+        "sharingNote": "預設開啟公開共享：協定 tcp/udp，連接埠範圍 30000-30999，頻寬不限；閘道名稱自動使用「節點名稱-gateway」。",
+        "name": "閘道名稱",
+        "id": "閘道ID",
+        "defaultAddress": "預設位址",
+        "listenAddress": "監聽位址",
+        "listenPort": "監聽連接埠",
+        "sharingStatus": "共享狀態",
+        "sharingProtocols": "共享協定",
+        "sharingPortRange": "共享連接埠範圍",
+        "sharingEnabled": "已開啟",
+        "sharingDisabled": "未開啟",
+        "platformAuth": "平台認證",
+        "unbound": "未綁定",
+        "manage": "檢視/管理閘道",
+        "ensureAction": "建立預設閘道",
+        "ensureTitle": "為節點「{{name}}」建立預設閘道？",
+        "ensureDescription": "將為該節點自動建立並綁定一個預設公開共享閘道（協定 tcp/udp，連接埠範圍 30000-30999）；若節點已有閘道則不會重複建立。",
+        "ensureConfirm": "建立閘道",
+        "created": "預設閘道已建立",
+        "exists": "該節點已有閘道，未重複建立",
+        "fields": {
+          "connectUrl": "預設位址 / 隧道連線位址",
+          "connectUrlPlaceholder": "tcp://127.0.0.1:7000",
+          "connectUrlHint": "FRPC 用戶端連線閘道的位址；127.0.0.1 僅本機/測試可達，遠端裝置請改為節點可存取的 IP/網域",
+          "bindAddr": "監聽位址",
+          "bindAddrPlaceholder": "0.0.0.0",
+          "bindAddrHint": "通常使用 0.0.0.0 監聽所有網路介面",
+          "bindPort": "監聽連接埠",
+          "bindPortPlaceholder": "7000"
+        },
+        "validation": {
+          "connectUrlRequired": "請輸入預設閘道的隧道連線位址",
+          "connectUrlInvalid": "連線位址格式無效，需為 tcp://、kcp://、quic://、websocket:// 或 wss:// 且包含 1–65535 連接埠（如 tcp://127.0.0.1:7000）",
+          "bindAddrRequired": "請輸入監聽位址",
+          "bindAddrInvalid": "監聽位址需為有效的 IP 位址（如 0.0.0.0、127.0.0.1 或 IPv6 位址）",
+          "bindPortRequired": "請輸入監聽連接埠",
+          "bindPortInvalid": "監聽連接埠需為 1–65535 之間的整數"
+        },
+        "sharingSummary": "共享：{{status}}"
+      }
     },
     "overview": {
       "capturedAt": "數據更新於 {{time}}",
@@ -2426,7 +2472,17 @@
         "owner": "所属用戶",
         "protocol": "協定",
         "publicEntry": "公網入口",
-        "remotePort": "远程連接埠"
+        "remotePort": "远程連接埠",
+        "gatewayHint": "僅顯示開啟公開共享的閘道；未共享的閘道不可選",
+        "gatewayInfo": "所屬節點：{{node}}；協定：{{protocols}}；連接埠範圍：{{range}}；{{status}}",
+        "noSharedGateway": "暫無可用共享閘道，請先為閘道開啟公開共享",
+        "gatewayUnavailable": "未開啟共享（不可用）",
+        "gatewayShared": "公開共享",
+        "gatewayNotShared": "未共享",
+        "domainHint": "僅可選擇目標使用者已驗證且未綁定的網域",
+        "noAvailableDomain": "目標使用者暫無已驗證且未綁定的網域，無法建立 HTTP/HTTPS 隧道",
+        "noGatewayForProtocol": "目前沒有支援 {{protocol}} 的共享閘道",
+        "gatewayProtocolUnsupported": "不支援 {{protocol}}（不可用）"
       },
       "filters": {
         "protocol": "協定",

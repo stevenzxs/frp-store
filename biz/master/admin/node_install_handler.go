@@ -17,6 +17,7 @@ import (
 	"github.com/VaalaCat/frp-panel/services/app"
 	"github.com/VaalaCat/frp-panel/services/dao"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 const (
@@ -51,29 +52,35 @@ type installStepSnapshot struct {
 }
 
 type nodeInstallTask struct {
-	ID          string
-	OwnerUserID int
-	AgentID     string
-	NodeName    string
-	APIURL      string
-	State       string
-	Message     string
-	Steps       []installStepSnapshot
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID                string
+	OwnerUserID       int
+	AgentID           string
+	NodeName          string
+	APIURL            string
+	GatewayID         string
+	GatewayName       string
+	GatewayConnectURL []string
+	State             string
+	Message           string
+	Steps             []installStepSnapshot
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 type nodeInstallTaskSnapshot struct {
-	ID          string
-	OwnerUserID int
-	AgentID     string
-	NodeName    string
-	APIURL      string
-	State       string
-	Message     string
-	Steps       []installStepSnapshot
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID                string
+	OwnerUserID       int
+	AgentID           string
+	NodeName          string
+	APIURL            string
+	GatewayID         string
+	GatewayName       string
+	GatewayConnectURL []string
+	State             string
+	Message           string
+	Steps             []installStepSnapshot
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 type nodeInstallTaskManager struct {
@@ -87,19 +94,22 @@ func newNodeInstallTaskManager() *nodeInstallTaskManager {
 	return &nodeInstallTaskManager{tasks: map[string]*nodeInstallTask{}}
 }
 
-func (m *nodeInstallTaskManager) create(ownerUserID int, agentID, nodeName, apiURL string) nodeInstallTaskSnapshot {
+func (m *nodeInstallTaskManager) create(ownerUserID int, agentID, nodeName, apiURL, gatewayID, gatewayName string, gatewayConnectURL []string) nodeInstallTaskSnapshot {
 	now := time.Now()
 	task := &nodeInstallTask{
-		ID:          uuid.NewString(),
-		OwnerUserID: ownerUserID,
-		AgentID:     agentID,
-		NodeName:    nodeName,
-		APIURL:      apiURL,
-		State:       installStatePending,
-		Message:     "安装任务已创建",
-		Steps:       make([]installStepSnapshot, 0, len(installStepDefs)),
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		ID:                uuid.NewString(),
+		OwnerUserID:       ownerUserID,
+		AgentID:           agentID,
+		NodeName:          nodeName,
+		APIURL:            apiURL,
+		GatewayID:         gatewayID,
+		GatewayName:       gatewayName,
+		GatewayConnectURL: append([]string(nil), gatewayConnectURL...),
+		State:             installStatePending,
+		Message:           "安装任务已创建",
+		Steps:             make([]installStepSnapshot, 0, len(installStepDefs)),
+		CreatedAt:         now,
+		UpdatedAt:         now,
 	}
 	for _, def := range installStepDefs {
 		task.Steps = append(task.Steps, installStepSnapshot{
@@ -145,16 +155,19 @@ func snapshotInstallTaskLocked(task *nodeInstallTask) nodeInstallTaskSnapshot {
 	steps := make([]installStepSnapshot, len(task.Steps))
 	copy(steps, task.Steps)
 	return nodeInstallTaskSnapshot{
-		ID:          task.ID,
-		OwnerUserID: task.OwnerUserID,
-		AgentID:     task.AgentID,
-		NodeName:    task.NodeName,
-		APIURL:      task.APIURL,
-		State:       task.State,
-		Message:     task.Message,
-		Steps:       steps,
-		CreatedAt:   task.CreatedAt,
-		UpdatedAt:   task.UpdatedAt,
+		ID:                task.ID,
+		OwnerUserID:       task.OwnerUserID,
+		AgentID:           task.AgentID,
+		NodeName:          task.NodeName,
+		APIURL:            task.APIURL,
+		GatewayID:         task.GatewayID,
+		GatewayName:       task.GatewayName,
+		GatewayConnectURL: append([]string(nil), task.GatewayConnectURL...),
+		State:             task.State,
+		Message:           task.Message,
+		Steps:             steps,
+		CreatedAt:         task.CreatedAt,
+		UpdatedAt:         task.UpdatedAt,
 	}
 }
 
@@ -316,11 +329,14 @@ func InstallAdminNode(ctx *app.Context, req *pb.InstallAdminNodeRequest) (*pb.In
 	if err != nil {
 		return nil, err
 	}
-	if err := dao.NewMutation(ctx).CreateAgent(user, agent); err != nil {
+	gateway, err := dao.NewMutation(ctx).CreateAdminNodeWithDefaultGateway(user, agent, adminGatewayOptionsFromPB(req.GetGateway()))
+	if err != nil {
 		return nil, err
 	}
-	item := adminNodeItemFromAgent(ctx, agent, 0)
-	task := nodeInstallTasks.create(user.GetUserID(), agent.AgentID, agent.Name, apiURL)
+	notifyNodeGatewayIfOnline(ctx, agent, gateway)
+	item := adminNodeItemFromAgent(ctx, agent, 0, gateway)
+	task := nodeInstallTasks.create(user.GetUserID(), agent.AgentID, agent.Name, apiURL,
+		gateway.FRPServerID, gateway.Name, gateway.ConnectURLs)
 	job := &nodeInstallJob{
 		appCtx:       ctx.Background(),
 		taskID:       task.ID,
@@ -377,8 +393,12 @@ func GetAdminNodeInstallStatus(ctx *app.Context, req *pb.GetAdminNodeInstallStat
 	db := dbOf(ctx)
 	var agent models.Agent
 	if err := db.Where("agent_id = ?", task.AgentID).First(&agent).Error; err == nil {
+		gateway, err := loadNodeGateway(db, agent.AgentID)
+		if err != nil {
+			return nil, err
+		}
 		counts := nodeTunnelCounts(db, []string{agent.AgentID})
-		resp.Node = adminNodeItemFromAgent(ctx, &agent, counts[agent.AgentID])
+		resp.Node = adminNodeItemFromAgent(ctx, &agent, counts[agent.AgentID], gateway)
 	}
 	return resp, nil
 }
@@ -466,7 +486,7 @@ func runNodeInstallJob(job *nodeInstallJob) {
 		detail := job.failureDetail(installOut, installErr, isRoot, "安装并配置服务")
 		job.cleanupTemp(runner)
 		nodeInstallTasks.setStep(job.taskID, "install", installStepFailed, detail)
-		nodeInstallTasks.finish(job.taskID, installStateFailed, detail+"（已保留 Agent 记录便于排查与重试）")
+		nodeInstallTasks.finish(job.taskID, installStateFailed, detail+"（已保留 Agent 记录便于排查与重试，默认网关已保留）")
 		return
 	}
 	installDetail := fmt.Sprintf("已写入 /etc/frpp-v02/agent.env 并注册服务 frpp-agent-v02（AGENT_API_URL=%s", job.apiURL)
@@ -485,7 +505,7 @@ func runNodeInstallJob(job *nodeInstallJob) {
 	if startErr != nil || !strings.Contains(startOut, "FRPP_START_OK") {
 		detail := job.failureDetail(startOut, startErr, isRoot, "启动服务")
 		nodeInstallTasks.setStep(job.taskID, "start", installStepFailed, detail)
-		nodeInstallTasks.finish(job.taskID, installStateFailed, detail+"（已保留 Agent 记录，请检查节点 systemd 服务 frpp-agent-v02 日志）")
+		nodeInstallTasks.finish(job.taskID, installStateFailed, detail+"（已保留 Agent 记录，默认网关已保留；请检查节点 systemd 服务 frpp-agent-v02 日志）")
 		return
 	}
 	nodeInstallTasks.setStep(job.taskID, "start", installStepSuccess, "服务 frpp-agent-v02 已启动")
@@ -504,7 +524,7 @@ func runNodeInstallJob(job *nodeInstallJob) {
 			detail += "）"
 			nodeInstallTasks.setStep(job.taskID, "wait_online", installStepSuccess, detail)
 			nodeInstallTasks.finish(job.taskID, installStateSuccess,
-				fmt.Sprintf("安装完成，节点已上线（API 地址：%s）", job.apiURL))
+				fmt.Sprintf("安装完成，节点已上线（API 地址：%s），默认网关已创建", job.apiURL))
 			return
 		}
 		remaining := time.Until(deadline)
@@ -525,7 +545,7 @@ func runNodeInstallJob(job *nodeInstallJob) {
 			detail := "等待上线被取消"
 			nodeInstallTasks.setStep(job.taskID, "wait_online", installStepFailed, detail)
 			nodeInstallTasks.finish(job.taskID, installStateFailed,
-				fmt.Sprintf("Agent 已安装并启动，但等待上线被取消；请检查 Master 对外地址（%s）与节点网络", job.apiURL))
+				fmt.Sprintf("Agent 已安装并启动，但等待上线被取消；请检查 Master 对外地址（%s）与节点网络；默认网关已保留", job.apiURL))
 			return
 		case <-timer.C:
 		}
@@ -533,7 +553,7 @@ func runNodeInstallJob(job *nodeInstallJob) {
 	detail := fmt.Sprintf("等待节点上线超时（%d 秒）", waitSeconds)
 	nodeInstallTasks.setStep(job.taskID, "wait_online", installStepFailed, detail)
 	nodeInstallTasks.finish(job.taskID, installStateFailed,
-		fmt.Sprintf("Agent 已安装并启动，但等待上线超时；请检查 Master 对外地址（%s）、网络/防火墙以及节点 systemd 日志（journalctl -u frpp-agent-v02）", job.apiURL))
+		fmt.Sprintf("Agent 已安装并启动，但等待上线超时；请检查 Master 对外地址（%s）、网络/防火墙以及节点 systemd 日志（journalctl -u frpp-agent-v02）；默认网关已保留", job.apiURL))
 }
 
 func (job *nodeInstallJob) runDownloadStep(runner remoteCommandRunner, nodeArch string) (string, error) {
@@ -630,13 +650,38 @@ func (job *nodeInstallJob) failAndRollback(stepKey, detail, action string) {
 	if err := deleteRolledBackAgent(job.appCtx, job.agentID); err != nil {
 		message += "（回滚删除 Agent 记录失败：" + sanitizeInstallText(err.Error(), job.secrets...) + "）"
 	} else {
-		message += "（已回滚删除新创建的 Agent 节点记录）"
+		message += "（已回滚删除新创建的 Agent 节点记录及默认网关）"
 	}
 	nodeInstallTasks.finish(job.taskID, installStateFailed, message)
 }
 
 func deleteRolledBackAgent(ctx *app.Context, agentID string) error {
-	return dbOf(ctx).Where("agent_id = ?", agentID).Delete(&models.Agent{}).Error
+	return dbOf(ctx).Transaction(func(tx *gorm.DB) error {
+		var gateways []models.FRPServer
+		if err := tx.Where("agent_id = ?", agentID).Find(&gateways).Error; err != nil {
+			return err
+		}
+		if len(gateways) > 0 {
+			gatewayIDs := make([]string, 0, len(gateways))
+			for i := range gateways {
+				gatewayIDs = append(gatewayIDs, gateways[i].FRPServerID)
+			}
+			if tx.Migrator().HasTable(&models.FRPClient{}) {
+				var bindings int64
+				if err := tx.Model(&models.FRPClient{}).Where("frp_server_id IN ?", gatewayIDs).Count(&bindings).Error; err != nil {
+					return err
+				}
+				if bindings != 0 {
+					return &app.RespError{Code: pb.RespCode_RESP_CODE_HAS_DEPENDENTS, Message: "gateway still has tunnel bindings"}
+				}
+			}
+			// FRPServer.Agent 外键 OnDelete:RESTRICT，必须先删网关再删 Agent。
+			if err := tx.Where("agent_id = ?", agentID).Delete(&models.FRPServer{}).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Where("agent_id = ?", agentID).Delete(&models.Agent{}).Error
+	})
 }
 
 func nodeInstallAgentOnline(ctx *app.Context, agentID string) bool {

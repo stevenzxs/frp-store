@@ -17,15 +17,16 @@
 | --- | --- | --- |
 | `/admin/permissions/catalog` | `{}` | 管理员类登录即可 |
 | `/admin/overview/get` | `{range_days}` | `admin:overview` |
-| `/admin/options/get` | `{}` | 管理员类且具备任一列表权限 |
+| `/admin/options/get` | `{user_id?,only_verified_domains?}` | 管理员类且具备任一列表权限 |
 | `/admin/nodes/list` | `{page,page_size,keyword,status,region,sort}` | `admin:node:view` |
-| `/admin/nodes/create` | `{name,code,region,status,remark}` | `admin:node:create` |
+| `/admin/nodes/create` | `{name,code,region,status,remark,gateway?}` | `admin:node:create` |
 | `/admin/nodes/update` | `{id,name,region,status,remark,expected_version}` | `admin:node:update` |
 | `/admin/nodes/check` | `{id}` | `admin:node:update` |
 | `/admin/nodes/delete` | `{id}` | `admin:node:delete` |
 | `/admin/nodes/export` | 同 list 过滤条件 | `admin:node:export` |
-| `/admin/nodes/install` | `{name,code,region,remark,ssh_host,ssh_port,ssh_user,ssh_password,api_url,release_tag,binary_source}` | `admin:node:create` |
+| `/admin/nodes/install` | `{name,code,region,remark,ssh_host,ssh_port,ssh_user,ssh_password,api_url,release_tag,binary_source,gateway?}` | `admin:node:create` |
 | `/admin/nodes/install/status` | `{task_id}` | `admin:node:view`（仅任务创建管理员可查） |
+| `/admin/nodes/gateway/ensure` | `{id,gateway?}` | `admin:node:update` |
 | `/admin/downloads/get` | `{release_tag?}` | `admin:download:list` |
 | `/admin/tunnels/list` | `{page,page_size,keyword,protocol,status,sort}` | `admin:tunnel:view` |
 | `/admin/tunnels/create` | `{name,protocol,user_id,node_id,local_address,local_port,remote_port,domain_id,idempotency_key,bandwidth_limit_mbps,quota_bytes}` | `admin:tunnel:view` |
@@ -112,14 +113,15 @@
 所有导出为 `POST`，请求复用对应列表过滤条件，响应 `ExportAdminDataResponse{filename, content}`（`content` 为 CSV 字符串，无 BOM）：
 
 - `/api/v2/admin/users/export`：`用户名,邮箱,角色,状态,注册时间,最后登录`
-- `/api/v2/admin/nodes/export`：`节点名称,标识,区域,状态,负载,隧道数,版本,更新时间`
+- `/api/v2/admin/nodes/export`：`节点名称,标识,区域,状态,负载,隧道数,版本,更新时间,网关名称,网关ID,默认地址,监听地址,监听端口,共享状态,共享协议,共享端口范围`（前 8 列保持原口径，追加列在无网关时为空）
 - `/api/v2/admin/tunnels/export`：`隧道名称,协议,状态,所属用户,中转节点,公网入口,内网目标,更新时间`
 - `/api/v2/admin/domains/export`：`域名,所属用户,验证状态,DNS状态,绑定隧道,添加时间,最后检查时间`
 
 ## 6. 已知口径与限制
 
 - 节点隧道数按 `frp_clients.agent_id == agent_id` 的 `frp_client_proxies` 数量统计；节点负载取 `AgentMetricsCache.Latest` 的 CPU 百分比（无数据 -1）；节点版本取控制连接上报的程序版本。
-- 管理员新建隧道时若目标用户没有设备节点，会自动创建一个默认设备节点用于承载 `FRPClient`。
+- 管理员新建隧道时若目标用户没有设备节点，会自动创建一个默认设备节点用于承载 `FRPClient`（设备节点不自动创建网关）。
+- 管理后台新建隧道（`POST /api/v2/admin/tunnels/create`）的 `node_id` 必须是共享网关的 `frp_server_id`：`options/get` 新增 `gateways`（`id=frp_server_id`、`name`、`node_id`、`node_name`、`shared`、`protocols`、`port_range_start/end`、`connect_urls`、`bind_addr`、`bind_port`，共享网关排在前面），旧 `nodes`（Agent 列表）字段保留兼容。`options/get` 的 `domains` 补充 `user_id`、`user_name`、`verify_status`、`verified`、`bound` 字段，并支持请求参数 `user_id`（按目标用户过滤）与 `only_verified_domains`（仅已验证域名）。
 - 管理员隧道状态映射：`running`→running，`syncing`→pending_update，`waitingDevice`→pending_connect，`nodeOffline`→node_offline，`failed`→apply_failed，`stopped`→stopped。
 - `domains` 的 `bound_at` 取所有权验证时间 `VerifiedAt`（当前模型没有独立绑定时间字段）；`dns_status` 映射为 `matched→pointed`、`unconfigured→pending_cname`、其他→`unchecked`。
 - `menus` 的 `code` 唯一约束为 `(type, code)`，因为系统设置菜单与按钮权限共用 `system:setting:view`。
@@ -160,7 +162,7 @@
 
 - `POST /api/v2/admin/nodes/install`（`admin:node:create`）校验参数并复用 `newAdminAgentIdentity` 创建 Agent（UUID AgentID + 64 位 hex Secret），随后异步执行内存任务（`map[taskID]*InstallTask`，不持久化，任务结构与响应不含 SSH 密码/Agent Secret），立即返回 `{status, task_id, node, state:"pending", message}`。
 - 安装步骤：`connect`（SSH 连接，中文分类错误）→ `probe`（`uname -s`/`uname -m`，仅 Linux，架构映射 x86_64→amd64、aarch64/arm64→arm64、armv7l/armv6l/riscv64）→ `download`（`github` 节点上 curl/wget 下载 `frp-panel-linux-{arch}` 到 `/tmp/frp-panel.new`；`master` 将 `os.Executable()` 经 SSH stdin 流式上传，要求 Master `linux` 且架构一致；`auto` 优先 GitHub，失败且满足条件自动回退 Master）→ `install`（`root` 直接执行，非 root 用 `sudo -S -p '' sh -s` 经 stdin 先发密码行再接脚本；写 `/usr/local/bin/frp-panel` 与 `/etc/frpp-v02/agent.env` 0600（`AGENT_ID/AGENT_SECRET/AGENT_API_URL`），执行 `frp-panel install agent --env-file ...`）→ `start`（`/usr/local/bin/frp-panel start agent` 并校验 `systemctl is-active frpp-agent-v02`）→ `wait_online`（轮询控制连接或 `LastSeenAt ≤ 90s`，默认最长 60s）。
-- 安装/启动阶段之前失败（连接、探测、取二进制）删除刚创建的 Agent 记录并在任务 message 中说明；进入安装/启动后失败保留 Agent（列表离线），等待上线超时同样保留并提示检查 Master 对外地址/网络/防火墙/systemd 日志。
+- 创建安装任务时即在同一事务内创建 Agent 与默认网关（见 §10）。安装/启动阶段之前失败（连接、探测、取二进制）在同一事务内先删除默认网关再删除 Agent，并在任务 message 中说明“已回滚删除新创建的 Agent 节点记录及默认网关”；进入安装/启动后失败保留 Agent 与默认网关（列表离线），等待上线超时同样保留两者并提示检查 Master 对外地址/网络/防火墙/systemd 日志（message 含“默认网关已保留”）。
 - Master 对外地址优先级：请求 `api_url`（`conf.ParseAgentAPIURL` 校验）→ `MASTER_PUBLIC_API_URL` → 请求推导（`X-Forwarded-Proto`/TLS + `X-Forwarded-Host`/`Host`，保留端口；不使用 `MASTER_RPC_HOST`）；回环地址允许但记录提示，实际使用的 `api_url` 会出现在任务 detail/提示中便于排障。
 - `POST /api/v2/admin/nodes/install/status`（`admin:node:view`）按 `task_id` 返回任务状态、消息、最新节点与 6 个步骤状态；未知任务返回 404，任务按创建管理员隔离。
 - 安全说明：MVP 使用 `ssh.InsecureIgnoreHostKey()`，生产需自行确认网络可信或后续接入主机指纹校验；真实 SSH/systemd 安装链路仅能在 Linux 目标节点上验证，当前仓库单测使用可替换 fake SSH 执行器覆盖。
@@ -187,6 +189,23 @@
 - 用尽（`used >= base` 且流量包余额为 0）时置 `quota_blocked=true`、记录 `quota_blocked_at`，实际停止状态 = `stopped || quota_blocked`，递增 `frp_clients.version` 并通知对应 Agent 使该 proxy 停止。流量包到账、新周期开始或配额调整使剩余>0 时清除阻断并恢复；手动 `stopped` 不会因周期重置或购买流量包自动恢复，手动启动只清 `stopped`，若 `quota_blocked` 仍为 true 则继续停用。
 - 带宽限制写入 FRP 代理配置 `transport.bandwidthLimit`：1 Mbps = 1,000,000 bit/s = 125,000 B/s；FRP v1 `BandwidthQuantity` 仅接受 KB/MB（1024B=1KB），故以精确小数 KB 字符串写入（如 1Mbps→`122.0703125KB`、2Mbps→`244.140625KB`）；保留其它 transport 字段与已有 `bandwidthLimitMode`，未设置时默认 `client`；0 时清空。修改带宽/配额/阻断状态递增版本并通知 Agent。
 - 邮件通知：仅在 `quota_blocked` 状态转换时发送一次中文邮件（流量已用尽 / 流量包到账已恢复 / 新周期已开始已恢复 / 配额调整恢复），异步发送、失败只记日志；无邮箱或 SMTP 未配置则跳过并记录日志。邮件主题按 RFC 2047 编码（`Subject: =?UTF-8?q?...?=`），纯 ASCII 主题保持原样，正文为 UTF-8 纯文本并带 `MIME-Version: 1.0`、`Content-Type: text/plain; charset=UTF-8`、`Content-Transfer-Encoding: 8bit`。
+
+## 10. 新建节点自动默认网关（一节点一网关）
+
+- 触发范围：`POST /api/v2/admin/nodes/create`、`POST /api/v2/admin/nodes/install` 以及 `POST /api/v2/admin/nodes/gateway/ensure`（补建）。`/console/devices/create`、`/api/v2/agent/create`、管理员代建隧道的默认设备节点不自动创建网关。
+- 原子性：DAO `services/dao/admin_node.go` 在同一个数据库事务内创建 Agent + 绑定该 `agent_id` 的 `FRPServer`（`CreateAdminNodeWithDefaultGateway`）；任一校验/落库失败整体回滚，不留孤儿节点或网关。`ensure` 对 Agent 行加 `FOR UPDATE` 行锁并查 `frp_servers.agent_id`，已有任意网关（共享优先、`frp_server_id` 升序）直接返回，不新增不改写。
+- 默认网关字段：
+  - `name=<truncateRunes(节点名,247)>-gateway`（节点名超过 247 rune 时截断节点名并始终保留 `-gateway` 后缀，总长 ≤255；显式 `gateway.name`/`gateway.gateway_name` 覆盖时按 255 rune 截断整名，`gateway_name` 优先）
+  - `connect_urls=["tcp://127.0.0.1:7000"]`、`access_hosts=[]`、`platform_auth=true`
+  - `config_mode=structured`、`config_format=JSON`、`raw_config` 空、`desired_state=RUNNING`、`version=1`
+  - `server_config` 为 `v1.ServerConfig{bindAddr:"0.0.0.0", bindPort:7000}` 经 `frpconfig.ValidateServer` 校验并 `Complete`（`proxyBindAddr=0.0.0.0` 等默认值已补全）
+  - `sharing`：`enabled=true`、`protocols=["tcp","udp"]`、`port_range_start=30000`、`port_range_end=30999`、`bandwidth_mbps=0`、`note=""`
+  - `tenant_id/owner_user_id` 由 DAO 按当前管理员强制写入（与 Agent 一致），保证 Agent 可拉取配置；`ensure` 对既有节点沿用 Agent 的归属。
+- 覆盖与校验：`AdminNodeGatewayOptions{name,connect_urls,bind_addr,bind_port,sharing_enabled,gateway_name,sharing_protocols,sharing_port_start,sharing_port_end,access_hosts}` 所有字段为空/0 时回退默认值；非法 connect URL（scheme/端口/路径）、非法 `bind_addr`（须为 IP）、非法共享协议/端口范围、非法 access host 均返回 400 `RESP_CODE_INVALID` 且 Agent/FRPServer 都不落库。其中 `bind_port`：请求中为空/0 回退默认 7000，负数或 >65535 返回 400，前端表单必填 1..65535；`sharing_enabled=false` 时仍校验显式传入的 `sharing_protocols` 仅允许 `tcp/udp/http/https`、端口范围 1..65535 且 start≤end（空/未传用默认）；`access_hosts` 仅接受域名或非通配 IP，域名总长 ≤253、每个 label 1..63 且仅字母数字/连字符、首尾不能是连字符；显式网关名按 255 rune 截断整名。
+- 响应与查询：`AdminNodeItem.gateway`（`AdminNodeGateway{frp_server_id,name,connect_urls,bind_addr,bind_port,platform_auth,sharing_enabled,sharing_protocols,sharing_port_start,sharing_port_end,config_mode,desired_state,access_hosts,version}`）在 list/create/update/check/install 响应及 `/nodes/install/status` 的 `node` 中返回；列表批量查询网关避免 N+1，同节点多网关选择规则与 public-nodes 一致（共享优先、`frp_server_id` 升序）；无网关的普通用户设备 Agent `gateway` 为空。
+- 删除节点：`DeleteAdminNode` 保留对 `frp_clients.agent_id`、`wireguards`、`endpoints`、`worker_agents` 的依赖检查；若该节点任一网关被 `frp_clients.frp_server_id` 引用，返回 409 `RESP_CODE_HAS_DEPENDENTS` 并保留节点与网关；否则在同一事务内先删该节点全部 `FRPServer` 再删 Agent，成功后清理 `FRPServerRuntimeCache`（逐网关）、控制连接与 `AgentMetricsCache`。经典 `dao.DeleteAgent` 仍将任何绑定资源（含网关）视为依赖，提示先删除绑定资源。
+- 通知：默认网关落库后，若节点在线（控制连接在线或心跳 ≤ 90s）异步发送 `EVENT_FRPSERVER_CHANGED`；离线时由 Agent 注册后的 `RequestSync` 与 30s 轮询兜底。
+- 选项与契约：`POST /api/v2/admin/nodes/gateway/ensure` 请求 `{id,gateway?}`、响应 `EnsureAdminNodeGatewayResponse{status,node,gateway,created}`；权限 `admin:node:update`（`defs/admin_permissions.go` 已登记，不新增菜单/按钮权限 code，33 菜单/36 按钮计数不变）。`GetAdminOptionsResponse` 新增 `gateways` 字段（`AdminOptionGateway`，共享网关优先排序）供管理端新增隧道选择共享网关；`AdminOptionDomain` 新增 `user_id/user_name/verify_status/verified/bound`（已验证且未绑定优先排序），并支持可选请求参数 `user_id`、`only_verified_domains`。
 
 ### 9.3 配置项（`conf/settings.go`）
 

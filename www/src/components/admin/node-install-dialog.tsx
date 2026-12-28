@@ -64,14 +64,32 @@ import type {
 import {
   adminBinarySources,
   adminNodeRegions,
+  nodeGatewayInputFromForm,
   shouldWarnLoopbackMaster,
   validateNodeInstallForm,
+  validateNodeManualForm,
+  type NodeGatewayFormField,
+  type NodeGatewayFormValues,
+  type NodeGatewayValidationErrors,
   type NodeInstallFormField,
   type NodeInstallValidationErrors,
+  type NodeManualValidationErrors,
 } from "@/lib/admin/node-install"
+import {
+  createNodeCreateState,
+  nodeInstallValuesFromDraft,
+  nodeManualValuesFromDraft,
+  setNodeCreateMethod,
+  updateNodeCreateGateway,
+  updateNodeCreateManual,
+  updateNodeCreateShared,
+  updateNodeCreateSsh,
+  type NodeCreateManualState,
+  type NodeCreateSharedState,
+  type NodeCreateSshState,
+  type NodeCreateState,
+} from "@/lib/admin/node-create-draft"
 import { notifySuccess } from "@/lib/notify"
-
-type InstallMethod = "ssh" | "manual"
 
 const manualStatusOptions: readonly {
   value: AdminNodeStatus
@@ -91,41 +109,179 @@ const binarySourceOptions: readonly {
   { value: "master", labelKey: "admin.nodes.install.binary.master" },
 ]
 
+function DefaultGatewayFields({
+  idPrefix,
+  values,
+  errors,
+  disabled,
+  onChange,
+  onClearError,
+}: {
+  idPrefix: string
+  values: NodeGatewayFormValues
+  errors: NodeGatewayValidationErrors
+  disabled: boolean
+  onChange: (values: NodeGatewayFormValues) => void
+  onClearError: (field: NodeGatewayFormField) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-border bg-muted/40 p-3">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-section">{t("admin.nodes.gateway.title")}</h3>
+        <p className="text-ui color-muted">
+          {t("admin.nodes.gateway.description")}
+        </p>
+      </div>
+      <Field
+        data-disabled={disabled}
+        data-invalid={!!errors.gatewayConnectUrl}
+      >
+        <FieldLabel
+          className="text-ui"
+          htmlFor={`${idPrefix}-gateway-connect-url`}
+        >
+          {t("admin.nodes.gateway.fields.connectUrl")}
+        </FieldLabel>
+        <Input
+          id={`${idPrefix}-gateway-connect-url`}
+          autoComplete="off"
+          value={values.gatewayConnectUrl}
+          onChange={(event) => {
+            onChange({ ...values, gatewayConnectUrl: event.target.value })
+            onClearError("gatewayConnectUrl")
+          }}
+          placeholder={t("admin.nodes.gateway.fields.connectUrlPlaceholder")}
+          disabled={disabled}
+          aria-invalid={!!errors.gatewayConnectUrl}
+        />
+        <FieldDescription className="text-ui">
+          {t("admin.nodes.gateway.fields.connectUrlHint")}
+        </FieldDescription>
+        {errors.gatewayConnectUrl && (
+          <FieldError className="text-ui">
+            {t(errors.gatewayConnectUrl)}
+          </FieldError>
+        )}
+      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+        <Field data-disabled={disabled} data-invalid={!!errors.gatewayBindAddr}>
+          <FieldLabel
+            className="text-ui"
+            htmlFor={`${idPrefix}-gateway-bind-addr`}
+          >
+            {t("admin.nodes.gateway.fields.bindAddr")}
+          </FieldLabel>
+          <Input
+            id={`${idPrefix}-gateway-bind-addr`}
+            autoComplete="off"
+            value={values.gatewayBindAddr}
+            onChange={(event) => {
+              onChange({ ...values, gatewayBindAddr: event.target.value })
+              onClearError("gatewayBindAddr")
+            }}
+            placeholder={t("admin.nodes.gateway.fields.bindAddrPlaceholder")}
+            disabled={disabled}
+            aria-invalid={!!errors.gatewayBindAddr}
+          />
+          <FieldDescription className="text-ui">
+            {t("admin.nodes.gateway.fields.bindAddrHint")}
+          </FieldDescription>
+          {errors.gatewayBindAddr && (
+            <FieldError className="text-ui">
+              {t(errors.gatewayBindAddr)}
+            </FieldError>
+          )}
+        </Field>
+        <Field data-disabled={disabled} data-invalid={!!errors.gatewayBindPort}>
+          <FieldLabel
+            className="text-ui"
+            htmlFor={`${idPrefix}-gateway-bind-port`}
+          >
+            {t("admin.nodes.gateway.fields.bindPort")}
+          </FieldLabel>
+          <Input
+            id={`${idPrefix}-gateway-bind-port`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={65535}
+            value={values.gatewayBindPort}
+            onChange={(event) => {
+              onChange({ ...values, gatewayBindPort: event.target.value })
+              onClearError("gatewayBindPort")
+            }}
+            placeholder={t("admin.nodes.gateway.fields.bindPortPlaceholder")}
+            disabled={disabled}
+            aria-invalid={!!errors.gatewayBindPort}
+          />
+          {errors.gatewayBindPort && (
+            <FieldError className="text-ui">
+              {t(errors.gatewayBindPort)}
+            </FieldError>
+          )}
+        </Field>
+      </div>
+      <p className="text-ui color-muted">
+        {t("admin.nodes.gateway.sharingNote")}
+      </p>
+    </div>
+  )
+}
+
 function ManualNodeForm({
+  state,
+  onSharedChange,
+  onGatewayChange,
+  onManualChange,
   onOpenChange,
   onBusyChange,
 }: {
+  state: NodeCreateState
+  onSharedChange: (patch: Partial<NodeCreateSharedState>) => void
+  onGatewayChange: (patch: Partial<NodeGatewayFormValues>) => void
+  onManualChange: (patch: Partial<NodeCreateManualState>) => void
   onOpenChange: (open: boolean) => void
   onBusyChange: (busy: boolean) => void
 }) {
   const { t } = useTranslation()
   const mutations = useAdminNodeMutations()
   const submitLock = useRef(false)
-  const [region, setRegion] = useState("华东")
-  const [status, setStatus] = useState<AdminNodeStatus>("online")
+  const [errors, setErrors] = useState<NodeManualValidationErrors>({})
   const pending = mutations.create.isPending
+  const { draft } = state
+  const { name, region, remark, gateway } = draft.shared
+  const { code, status } = draft.manual
   const statusLabel = (value: AdminNodeStatus) =>
     t(
       manualStatusOptions.find((item) => item.value === value)?.labelKey ??
         "admin.status.nodeOnline"
     )
+  function clearError(field: keyof NodeManualValidationErrors) {
+    setErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitLock.current || pending) return
-    const form = new FormData(event.currentTarget)
-    const name = String(form.get("name") ?? "").trim()
-    const code = String(form.get("code") ?? "").trim()
-    const remark = String(form.get("remark") ?? "").trim()
+    const nextErrors = validateNodeManualForm(nodeManualValuesFromDraft(draft))
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
     submitLock.current = true
     onBusyChange(true)
     let created = false
     try {
       await mutations.create.mutateAsync({
-        name,
-        code,
-        region,
-        status,
-        remark,
+        name: draft.shared.name.trim(),
+        code: draft.manual.code.trim(),
+        region: draft.shared.region,
+        status: draft.manual.status,
+        remark: draft.shared.remark.trim(),
+        gateway: nodeGatewayInputFromForm(draft.shared.gateway),
       })
       notifySuccess(t("admin.nodes.created"))
       created = true
@@ -138,19 +294,32 @@ function ManualNodeForm({
     if (created) onOpenChange(false)
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" aria-busy={pending}>
+    <form
+      onSubmit={submit}
+      noValidate
+      className="flex flex-col gap-4"
+      aria-busy={pending}
+    >
       <FieldGroup className="gap-4">
-        <Field data-disabled={pending}>
+        <Field data-disabled={pending} data-invalid={!!errors.name}>
           <FieldLabel className="text-ui" htmlFor="node-manual-name">
             {t("admin.nodes.fields.name")}
           </FieldLabel>
           <Input
             id="node-manual-name"
             name="name"
+            value={name}
+            onChange={(event) => {
+              onSharedChange({ name: event.target.value })
+              clearError("name")
+            }}
             placeholder={t("admin.nodes.fields.namePlaceholder")}
-            required
             disabled={pending}
+            aria-invalid={!!errors.name}
           />
+          {errors.name && (
+            <FieldError className="text-ui">{t(errors.name)}</FieldError>
+          )}
         </Field>
         <Field data-disabled={pending}>
           <FieldLabel className="text-ui" htmlFor="node-manual-code">
@@ -159,6 +328,8 @@ function ManualNodeForm({
           <Input
             id="node-manual-code"
             name="code"
+            value={code}
+            onChange={(event) => onManualChange({ code: event.target.value })}
             placeholder={t("admin.nodes.fields.codePlaceholder")}
             disabled={pending}
           />
@@ -171,7 +342,7 @@ function ManualNodeForm({
             value={region}
             readOnly={pending}
             onValueChange={(value) => {
-              if (value !== null) setRegion(String(value))
+              if (value !== null) onSharedChange({ region: String(value) })
             }}
           >
             <SelectTrigger
@@ -199,7 +370,8 @@ function ManualNodeForm({
             value={status}
             readOnly={pending}
             onValueChange={(value) => {
-              if (value !== null) setStatus(value as AdminNodeStatus)
+              if (value !== null)
+                onManualChange({ status: value as AdminNodeStatus })
             }}
           >
             <SelectTrigger
@@ -226,10 +398,22 @@ function ManualNodeForm({
           <Input
             id="node-manual-remark"
             name="remark"
+            value={remark}
+            onChange={(event) =>
+              onSharedChange({ remark: event.target.value })
+            }
             placeholder={t("admin.nodes.fields.remarkPlaceholder")}
             disabled={pending}
           />
         </Field>
+        <DefaultGatewayFields
+          idPrefix="node-manual"
+          values={gateway}
+          errors={errors}
+          disabled={pending}
+          onChange={(values) => onGatewayChange(values)}
+          onClearError={clearError}
+        />
       </FieldGroup>
       {mutations.create.error != null && (
         <RequestError error={mutations.create.error} />
@@ -253,10 +437,18 @@ function ManualNodeForm({
 }
 
 function SshInstallForm({
+  state,
+  onSharedChange,
+  onGatewayChange,
+  onSshChange,
   onStarted,
   onOpenChange,
   onBusyChange,
 }: {
+  state: NodeCreateState
+  onSharedChange: (patch: Partial<NodeCreateSharedState>) => void
+  onGatewayChange: (patch: Partial<NodeGatewayFormValues>) => void
+  onSshChange: (patch: Partial<NodeCreateSshState>) => void
   onStarted: (result: AdminNodeInstallResult) => void
   onOpenChange: (open: boolean) => void
   onBusyChange: (busy: boolean) => void
@@ -265,20 +457,21 @@ function SshInstallForm({
   const install = useAdminNodeInstall()
   const platform = useQuery(platformOptions)
   const submitLock = useRef(false)
-  const [name, setName] = useState("")
-  const [region, setRegion] = useState("华东")
-  const [remark, setRemark] = useState("")
-  const [sshHost, setSshHost] = useState("")
-  const [sshPort, setSshPort] = useState("22")
-  const [sshUser, setSshUser] = useState("")
-  const [sshPassword, setSshPassword] = useState("")
-  const [revealPassword, setRevealPassword] = useState(false)
-  const [apiUrl, setApiUrl] = useState("")
-  const [releaseTag, setReleaseTag] = useState("")
-  const [binarySource, setBinarySource] = useState<AdminBinarySource>("auto")
   const [errors, setErrors] = useState<NodeInstallValidationErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const pending = submitting || install.isPending
+  const { draft } = state
+  const { name, region, remark, gateway } = draft.shared
+  const {
+    sshHost,
+    sshPort,
+    sshUser,
+    sshPassword,
+    revealPassword,
+    apiUrl,
+    releaseTag,
+    binarySource,
+  } = draft.ssh
   const currentReleaseTag = platform.data?.agentReleaseTag || "alpha"
   const currentHostname =
     typeof window === "undefined" ? "" : window.location.hostname
@@ -302,18 +495,7 @@ function SshInstallForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitLock.current || pending) return
-    const values = {
-      name,
-      region,
-      remark,
-      sshHost,
-      sshPort,
-      sshUser,
-      sshPassword,
-      apiUrl,
-      releaseTag,
-      binarySource,
-    }
+    const values = nodeInstallValuesFromDraft(draft)
     const nextErrors = validateNodeInstallForm(values)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
@@ -323,23 +505,24 @@ function SshInstallForm({
     install.reset()
     try {
       const result = await install.mutateAsync({
-        name: name.trim(),
-        region,
-        remark: remark.trim(),
-        sshHost: sshHost.trim(),
-        sshPort: Number(sshPort.trim()),
-        sshUser: sshUser.trim(),
-        sshPassword,
-        apiUrl: apiUrl.trim() || undefined,
-        releaseTag: releaseTag.trim() || undefined,
-        binarySource,
+        name: draft.shared.name.trim(),
+        region: draft.shared.region,
+        remark: draft.shared.remark.trim(),
+        sshHost: draft.ssh.sshHost.trim(),
+        sshPort: Number(draft.ssh.sshPort.trim()),
+        sshUser: draft.ssh.sshUser.trim(),
+        sshPassword: draft.ssh.sshPassword,
+        apiUrl: draft.ssh.apiUrl.trim() || undefined,
+        releaseTag: draft.ssh.releaseTag.trim() || undefined,
+        binarySource: draft.ssh.binarySource,
+        gateway: nodeGatewayInputFromForm(draft.shared.gateway),
       })
-      setSshPassword("")
+      onSshChange({ sshPassword: "" })
       onStarted(result)
     } catch {
       // 错误在表单内展示，密码输入会被清空。
     } finally {
-      setSshPassword("")
+      onSshChange({ sshPassword: "" })
       setSubmitting(false)
       submitLock.current = false
       onBusyChange(false)
@@ -362,7 +545,7 @@ function SshInstallForm({
             id="node-install-name"
             value={name}
             onChange={(event) => {
-              setName(event.target.value)
+              onSharedChange({ name: event.target.value })
               clearError("name")
             }}
             placeholder={t("admin.nodes.fields.namePlaceholder")}
@@ -383,7 +566,7 @@ function SshInstallForm({
               value={region}
               readOnly={pending}
               onValueChange={(value) => {
-                if (value !== null) setRegion(String(value))
+                if (value !== null) onSharedChange({ region: String(value) })
               }}
             >
               <SelectTrigger
@@ -410,12 +593,22 @@ function SshInstallForm({
             <Input
               id="node-install-remark"
               value={remark}
-              onChange={(event) => setRemark(event.target.value)}
+              onChange={(event) =>
+                onSharedChange({ remark: event.target.value })
+              }
               placeholder={t("admin.nodes.fields.remarkPlaceholder")}
               disabled={pending}
             />
           </Field>
         </div>
+        <DefaultGatewayFields
+          idPrefix="node-install"
+          values={gateway}
+          errors={errors}
+          disabled={pending}
+          onChange={(values) => onGatewayChange(values)}
+          onClearError={clearError}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_7rem]">
           <Field data-disabled={pending} data-invalid={!!errors.sshHost}>
             <FieldLabel className="text-ui" htmlFor="node-install-host">
@@ -425,7 +618,7 @@ function SshInstallForm({
               id="node-install-host"
               value={sshHost}
               onChange={(event) => {
-                setSshHost(event.target.value)
+                onSshChange({ sshHost: event.target.value })
                 clearError("sshHost")
               }}
               placeholder={t("admin.nodes.install.fields.sshHostPlaceholder")}
@@ -448,7 +641,7 @@ function SshInstallForm({
               max={65535}
               value={sshPort}
               onChange={(event) => {
-                setSshPort(event.target.value)
+                onSshChange({ sshPort: event.target.value })
                 clearError("sshPort")
               }}
               disabled={pending}
@@ -469,7 +662,7 @@ function SshInstallForm({
               autoComplete="off"
               value={sshUser}
               onChange={(event) => {
-                setSshUser(event.target.value)
+                onSshChange({ sshUser: event.target.value })
                 clearError("sshUser")
               }}
               placeholder={t("admin.nodes.install.fields.sshUserPlaceholder")}
@@ -491,7 +684,7 @@ function SshInstallForm({
                 autoComplete="new-password"
                 value={sshPassword}
                 onChange={(event) => {
-                  setSshPassword(event.target.value)
+                  onSshChange({ sshPassword: event.target.value })
                   clearError("sshPassword")
                 }}
                 disabled={pending}
@@ -507,7 +700,9 @@ function SshInstallForm({
                       : "admin.auth.showPassword"
                   )}
                   aria-pressed={revealPassword}
-                  onClick={() => setRevealPassword((value) => !value)}
+                  onClick={() =>
+                    onSshChange({ revealPassword: !revealPassword })
+                  }
                 >
                   {revealPassword ? <EyeOffIcon /> : <EyeIcon />}
                 </InputGroupButton>
@@ -561,7 +756,7 @@ function SshInstallForm({
                 id="node-install-api-url"
                 value={apiUrl}
                 onChange={(event) => {
-                  setApiUrl(event.target.value)
+                  onSshChange({ apiUrl: event.target.value })
                   clearError("apiUrl")
                 }}
                 placeholder={t(
@@ -590,7 +785,7 @@ function SshInstallForm({
                 id="node-install-tag"
                 value={releaseTag}
                 onChange={(event) => {
-                  setReleaseTag(event.target.value)
+                  onSshChange({ releaseTag: event.target.value })
                   clearError("releaseTag")
                 }}
                 placeholder={t(
@@ -618,7 +813,9 @@ function SshInstallForm({
                 readOnly={pending}
                 onValueChange={(value) => {
                   if (value !== null)
-                    setBinarySource(value as AdminBinarySource)
+                    onSshChange({
+                      binarySource: value as AdminBinarySource,
+                    })
                 }}
               >
                 <SelectTrigger
@@ -683,13 +880,27 @@ export function AdminNodeCreateDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
-  const [method, setMethod] = useState<InstallMethod>("ssh")
+  const [state, setState] = useState<NodeCreateState>(createNodeCreateState)
   const [task, setTask] = useState<{
     taskId: string
     node?: AdminNodeItem
     message: string
   } | null>(null)
   const [busy, setBusy] = useState(false)
+  const method = state.method
+
+  function handleSharedChange(patch: Partial<NodeCreateSharedState>) {
+    setState((previous) => updateNodeCreateShared(previous, patch))
+  }
+  function handleGatewayChange(patch: Partial<NodeGatewayFormValues>) {
+    setState((previous) => updateNodeCreateGateway(previous, patch))
+  }
+  function handleManualChange(patch: Partial<NodeCreateManualState>) {
+    setState((previous) => updateNodeCreateManual(previous, patch))
+  }
+  function handleSshChange(patch: Partial<NodeCreateSshState>) {
+    setState((previous) => updateNodeCreateSsh(previous, patch))
+  }
 
   function handleOpenChange(next: boolean) {
     if (!next && busy) return
@@ -734,7 +945,9 @@ export function AdminNodeCreateDialog({
                 disabled={busy}
                 onValueChange={([value]) => {
                   if (value === "ssh" || value === "manual")
-                    setMethod(value)
+                    setState((previous) =>
+                      setNodeCreateMethod(previous, value)
+                    )
                 }}
               >
                 <ToggleGroupItem
@@ -753,6 +966,10 @@ export function AdminNodeCreateDialog({
             </div>
             {method === "ssh" ? (
               <SshInstallForm
+                state={state}
+                onSharedChange={handleSharedChange}
+                onGatewayChange={handleGatewayChange}
+                onSshChange={handleSshChange}
                 onStarted={(result) =>
                   setTask({
                     taskId: result.taskId,
@@ -765,6 +982,10 @@ export function AdminNodeCreateDialog({
               />
             ) : (
               <ManualNodeForm
+                state={state}
+                onSharedChange={handleSharedChange}
+                onGatewayChange={handleGatewayChange}
+                onManualChange={handleManualChange}
                 onOpenChange={onOpenChange}
                 onBusyChange={setBusy}
               />

@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
+import type { QueryClient } from "@tanstack/react-query"
 import {
   checkAdminDomainDns,
   checkAdminNode,
@@ -19,6 +20,7 @@ import {
   deleteAdminRole,
   deleteAdminTunnel,
   deleteAdminUser,
+  ensureAdminNodeGateway,
   getAdminOptions,
   getAdminOverview,
   getAdminDownloads,
@@ -53,6 +55,7 @@ import {
   type AdminMenuListParams,
   type AdminNodeInstallStatus,
   type AdminNodeListParams,
+  type AdminOptionsParams,
   type AdminRoleListParams,
   type AdminTunnelListParams,
   type AdminUserListParams,
@@ -83,7 +86,8 @@ export const adminKeys = {
   menus: (params?: AdminMenuListParams) =>
     ["admin", "menus", params ?? {}] as const,
   settings: () => ["admin", "settings"] as const,
-  options: () => ["admin", "options"] as const,
+  options: (params?: AdminOptionsParams) =>
+    ["admin", "options", params ?? {}] as const,
 }
 
 export const adminOverviewOptions = (rangeDays: 7 | 30) =>
@@ -193,10 +197,10 @@ export const adminSettingsOptions = () =>
     staleTime: 15_000,
   })
 
-export const adminOptionsOptions = () =>
+export const adminOptionsOptions = (params: AdminOptionsParams = {}) =>
   queryOptions({
-    queryKey: adminKeys.options(),
-    queryFn: ({ signal }) => getAdminOptions({ signal }),
+    queryKey: adminKeys.options(params),
+    queryFn: ({ signal }) => getAdminOptions(params, { signal }),
     staleTime: 60_000,
   })
 
@@ -244,8 +248,15 @@ export function useAdminSettings() {
   return useQuery(adminSettingsOptions())
 }
 
-export function useAdminOptions(enabled = true) {
-  return useQuery({ ...adminOptionsOptions(), enabled })
+export function useAdminOptions(
+  params: AdminOptionsParams = {},
+  enabled = true
+) {
+  return useQuery({
+    ...adminOptionsOptions(params),
+    enabled,
+    placeholderData: (previous) => previous,
+  })
 }
 
 export function useRoleMenuPermissions(roleId: string | undefined) {
@@ -286,18 +297,44 @@ export function useAdminInvalidatingMutation<TInput, TOutput>(
   })
 }
 
+// 节点及其默认网关变化会影响后台节点/选项、网关列表以及控制台公共节点缓存。
+export function invalidateAdminNodeRelatedCaches(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: adminKeys.all })
+  void client.invalidateQueries({ queryKey: ["frpServers"] })
+  void client.invalidateQueries({ queryKey: ["platform"] })
+  void client.invalidateQueries({ queryKey: ["console"] })
+  void client.invalidateQueries({ queryKey: ["agents"] })
+}
+
+function useAdminNodeInvalidatingMutation<TInput, TOutput>(
+  fn: (input: TInput) => Promise<TOutput>
+) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => {
+      invalidateAdminNodeRelatedCaches(client)
+    },
+  })
+}
+
 export function useAdminNodeMutations() {
   return {
-    create: useAdminInvalidatingMutation(createAdminNode),
-    update: useAdminInvalidatingMutation(updateAdminNode),
-    check: useAdminInvalidatingMutation((id: string) => checkAdminNode(id)),
-    remove: useAdminInvalidatingMutation((id: string) => deleteAdminNode(id)),
+    create: useAdminNodeInvalidatingMutation(createAdminNode),
+    update: useAdminNodeInvalidatingMutation(updateAdminNode),
+    check: useAdminNodeInvalidatingMutation((id: string) =>
+      checkAdminNode(id)
+    ),
+    remove: useAdminNodeInvalidatingMutation((id: string) =>
+      deleteAdminNode(id)
+    ),
+    ensureGateway: useAdminNodeInvalidatingMutation(ensureAdminNodeGateway),
     install: useAdminNodeInstall(),
   }
 }
 
 export function useAdminNodeInstall() {
-  return useAdminInvalidatingMutation(installAdminNode)
+  return useAdminNodeInvalidatingMutation(installAdminNode)
 }
 
 export function useAdminTunnelMutations() {

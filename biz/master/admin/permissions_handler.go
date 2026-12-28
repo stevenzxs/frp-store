@@ -2,6 +2,7 @@ package admin
 
 import (
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/VaalaCat/frp-panel/defs"
@@ -63,8 +64,8 @@ func GetAdminPermissionCatalog(_ *app.Context, _ *pb.GetAdminPermissionCatalogRe
 	}, nil
 }
 
-// GetAdminOptions 返回管理后台弹窗使用的用户、节点、域名、角色下拉选项。
-func GetAdminOptions(ctx *app.Context, _ *pb.GetAdminOptionsRequest) (*pb.GetAdminOptionsResponse, error) {
+// GetAdminOptions 返回管理后台弹窗使用的用户、节点、网关、域名、角色下拉选项。
+func GetAdminOptions(ctx *app.Context, req *pb.GetAdminOptionsRequest) (*pb.GetAdminOptionsResponse, error) {
 	db := dbOf(ctx)
 	resp := &pb.GetAdminOptionsResponse{Status: okStatus()}
 
@@ -72,7 +73,9 @@ func GetAdminOptions(ctx *app.Context, _ *pb.GetAdminOptionsRequest) (*pb.GetAdm
 	if err := db.Find(&users).Error; err != nil {
 		return nil, err
 	}
+	userNames := map[int]string{}
 	for _, user := range users {
+		userNames[user.UserID] = user.UserName
 		resp.Users = append(resp.Users, &pb.AdminOptionUser{
 			Id: int64(user.UserID), Username: user.UserName, Email: user.Email,
 		})
@@ -82,21 +85,99 @@ func GetAdminOptions(ctx *app.Context, _ *pb.GetAdminOptionsRequest) (*pb.GetAdm
 	if err := db.Order("name ASC, agent_id ASC").Find(&agents).Error; err != nil {
 		return nil, err
 	}
+	agentNames := map[string]string{}
 	for i := range agents {
+		agentNames[agents[i].AgentID] = agents[i].Name
 		resp.Nodes = append(resp.Nodes, &pb.AdminOptionNode{
 			Id: agents[i].AgentID, Name: agents[i].Name, Code: nodeCodeOf(&agents[i]),
 		})
 	}
+
+	var servers []models.FRPServer
+	if err := db.Order("frp_server_id ASC").Find(&servers).Error; err != nil {
+		return nil, err
+	}
+	for i := range servers {
+		server := &servers[i]
+		config := server.ServerConfig.Data()
+		sharing := server.Sharing.Data()
+		nodeID := ""
+		if server.AgentID != nil {
+			nodeID = *server.AgentID
+		}
+		resp.Gateways = append(resp.Gateways, &pb.AdminOptionGateway{
+			Id:             server.FRPServerID,
+			Name:           server.Name,
+			NodeId:         nodeID,
+			NodeName:       agentNames[nodeID],
+			Shared:         sharing.Enabled,
+			Protocols:      append([]string(nil), sharing.Protocols...),
+			PortRangeStart: int32(sharing.PortRangeStart),
+			PortRangeEnd:   int32(sharing.PortRangeEnd),
+			ConnectUrls:    append([]string(nil), server.ConnectURLs...),
+			BindAddr:       config.BindAddr,
+			BindPort:       int32(config.BindPort),
+		})
+	}
+	// 共享网关优先，便于管理端新建隧道时默认选到可用网关。
+	sort.SliceStable(resp.Gateways, func(i, j int) bool {
+		if resp.Gateways[i].Shared != resp.Gateways[j].Shared {
+			return resp.Gateways[i].Shared
+		}
+		left, right := strings.ToLower(resp.Gateways[i].Name), strings.ToLower(resp.Gateways[j].Name)
+		if left != right {
+			return left < right
+		}
+		return resp.Gateways[i].Id < resp.Gateways[j].Id
+	})
 
 	var domains []models.UserDomain
 	if err := db.Order("hostname ASC").Find(&domains).Error; err != nil {
 		return nil, err
 	}
 	for i := range domains {
+		domain := &domains[i]
+		if req.GetUserId() > 0 && int64(domain.OwnerUserID) != req.GetUserId() {
+			continue
+		}
+		verified := domain.VerifyStatus == models.DomainVerifyVerified
+		if req.GetOnlyVerifiedDomains() && !verified {
+			continue
+		}
+		bound := domain.BoundProxyID != nil && *domain.BoundProxyID != ""
 		resp.Domains = append(resp.Domains, &pb.AdminOptionDomain{
-			Id: domains[i].DomainID, Hostname: domains[i].Hostname,
+			Id:           domain.DomainID,
+			Hostname:     domain.Hostname,
+			UserId:       int64(domain.OwnerUserID),
+			UserName:     userNames[domain.OwnerUserID],
+			VerifyStatus: adminVerifyStatus(domain.VerifyStatus),
+			Verified:     verified,
+			Bound:        bound,
 		})
 	}
+	// 已验证且未绑定的域名优先，便于管理端新建 HTTP/HTTPS 隧道时默认选中可用域名。
+	domainPriority := func(item *pb.AdminOptionDomain) int {
+		switch {
+		case item.Verified && !item.Bound:
+			return 0
+		case item.Verified:
+			return 1
+		case !item.Bound:
+			return 2
+		default:
+			return 3
+		}
+	}
+	sort.SliceStable(resp.Domains, func(i, j int) bool {
+		left, right := domainPriority(resp.Domains[i]), domainPriority(resp.Domains[j])
+		if left != right {
+			return left < right
+		}
+		if resp.Domains[i].Hostname != resp.Domains[j].Hostname {
+			return strings.ToLower(resp.Domains[i].Hostname) < strings.ToLower(resp.Domains[j].Hostname)
+		}
+		return resp.Domains[i].Id < resp.Domains[j].Id
+	})
 
 	if db.Migrator().HasTable(&models.Role{}) {
 		var roles []models.Role

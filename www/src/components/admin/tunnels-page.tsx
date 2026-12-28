@@ -25,7 +25,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -66,6 +71,15 @@ import { listAdminTunnels } from "@/lib/api/admin"
 import type { AdminTunnelItem } from "@/lib/api/admin"
 import { copyText } from "@/lib/clipboard"
 import { exportCsv, formatRelativeTime } from "@/lib/admin/format"
+import {
+  filterAvailableDomains,
+  gatewayPortRangeText,
+  gatewayProtocolsText,
+  gatewaySupportsProtocol,
+  resolveTunnelDomainId,
+  resolveTunnelNodeId,
+  selectableGateways,
+} from "@/lib/admin/tunnel-options"
 import { notifyFailure, notifySuccess } from "@/lib/notify"
 import { useTunnelPlans } from "@/lib/query/platform"
 import {
@@ -101,13 +115,14 @@ function entryOf(tunnel: AdminTunnelItem): string {
 function TunnelCreateDialog({
   open,
   onOpenChange,
+  canCreate,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  canCreate: boolean
 }) {
   const { t } = useTranslation()
   const mutations = useAdminTunnelMutations()
-  const options = useAdminOptions()
   const plans = useTunnelPlans()
   const cycleDays = quotaCycleDays(plans.data)
   const bandwidthOptions = tunnelBandwidthOptions(plans.data, t)
@@ -120,23 +135,55 @@ function TunnelCreateDialog({
   const [quotaBytes, setQuotaBytes] = useState("0")
   const pending = mutations.create.isPending
   const isWeb = protocol === "http" || protocol === "https"
+  const options = useAdminOptions({
+    userId: userId || undefined,
+    onlyVerifiedDomains: true,
+  })
   const users = options.data?.users ?? []
-  const nodes = options.data?.nodes ?? []
+  const gateways = options.data?.gateways ?? []
   const domains = options.data?.domains ?? []
+  const effectiveUserId = userId || (users[0] ? String(users[0].id) : "")
+  const availableGateways = selectableGateways(gateways, protocol)
+  const selectedGatewayId = resolveTunnelNodeId(
+    gateways,
+    nodeId,
+    protocol
+  )
+  const selectedGateway = gateways.find(
+    (gateway) => gateway.id === selectedGatewayId
+  )
+  const hasSharedGateway = gateways.some(
+    (gateway) => gateway.id !== "" && gateway.shared
+  )
+  const availableDomains = filterAvailableDomains(domains, effectiveUserId)
+  const selectedDomainId = resolveTunnelDomainId(
+    domains,
+    effectiveUserId,
+    domainId
+  )
+  const selectedDomain = availableDomains.find(
+    (domain) => domain.id === selectedDomainId
+  )
+  const canSubmit =
+    canCreate &&
+    !pending &&
+    Boolean(selectedGatewayId) &&
+    (!isWeb || Boolean(selectedDomainId))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!canSubmit) return
     const form = new FormData(event.currentTarget)
     try {
       await mutations.create.mutateAsync({
         name: String(form.get("name") ?? "").trim(),
         protocol,
-        userId: userId || String(users[0]?.id ?? ""),
-        nodeId: nodeId || nodes[0]?.id || "",
+        userId: effectiveUserId,
+        nodeId: selectedGatewayId,
         localAddress: String(form.get("localAddress") ?? "").trim() || "127.0.0.1",
         localPort: Number(form.get("localPort") ?? 0),
         remotePort: isWeb ? 0 : Number(form.get("remotePort") ?? 0),
-        domainId: isWeb ? domainId : "",
+        domainId: isWeb ? selectedDomainId : "",
         bandwidthLimitMbps: Number(bandwidthLimitMbps),
         quotaBytes: BigInt(quotaBytes || "0"),
         idempotencyKey: crypto.randomUUID(),
@@ -149,7 +196,7 @@ function TunnelCreateDialog({
   }
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-section">
             {t("admin.tunnels.createTitle")}
@@ -203,16 +250,20 @@ function TunnelCreateDialog({
                 {t("admin.tunnels.fields.owner")}
               </FieldLabel>
               <Select
-                value={userId || (users[0] ? String(users[0].id) : "")}
+                value={effectiveUserId}
                 readOnly={pending}
                 onValueChange={(value) => {
-                  if (value !== null) setUserId(String(value))
+                  if (value !== null) {
+                    setUserId(String(value))
+                    setDomainId("")
+                  }
                 }}
               >
                 <SelectTrigger className="w-full" aria-label={t("admin.tunnels.fields.owner")}>
                   <SelectValue>
-                    {users.find((user) => String(user.id) === userId)?.username ||
-                      users[0]?.username ||
+                    {users.find(
+                      (user) => String(user.id) === effectiveUserId
+                    )?.username ||
                       t("admin.tunnels.fields.noOwner")}
                   </SelectValue>
                 </SelectTrigger>
@@ -227,34 +278,79 @@ function TunnelCreateDialog({
                 </SelectContent>
               </Select>
             </Field>
-            <Field data-disabled={pending}>
+            <Field
+              data-disabled={pending || availableGateways.length === 0}
+              data-invalid={availableGateways.length === 0}
+            >
               <FieldLabel className="text-ui">
                 {t("admin.tunnels.fields.node")}
               </FieldLabel>
               <Select
-                value={nodeId || nodes[0]?.id || ""}
-                readOnly={pending}
+                value={selectedGatewayId}
+                readOnly={pending || availableGateways.length === 0}
                 onValueChange={(value) => {
                   if (value !== null) setNodeId(String(value))
                 }}
               >
-                <SelectTrigger className="w-full" aria-label={t("admin.tunnels.fields.node")}>
+                <SelectTrigger
+                  className="w-full"
+                  aria-label={t("admin.tunnels.fields.node")}
+                  disabled={pending || availableGateways.length === 0}
+                >
                   <SelectValue>
-                    {nodes.find((node) => node.id === nodeId)?.name ||
-                      nodes[0]?.name ||
+                    {selectedGateway?.name ||
                       t("admin.tunnels.fields.noNode")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {nodes.map((node) => (
-                      <SelectItem key={node.id} value={node.id}>
-                        {node.name}
+                    {gateways.map((gateway) => (
+                      <SelectItem
+                        key={gateway.id}
+                        value={gateway.id}
+                        disabled={!gatewaySupportsProtocol(gateway, protocol)}
+                      >
+                        {gateway.name}
+                        {gateway.nodeName ? ` · ${gateway.nodeName}` : ""}
+                        {!gateway.shared
+                          ? ` · ${t("admin.tunnels.fields.gatewayUnavailable")}`
+                          : !gatewaySupportsProtocol(gateway, protocol)
+                            ? ` · ${t(
+                                "admin.tunnels.fields.gatewayProtocolUnsupported",
+                                { protocol: protocol.toUpperCase() }
+                              )}`
+                            : ""}
                       </SelectItem>
                     ))}
                   </SelectGroup>
                 </SelectContent>
               </Select>
+              <FieldDescription className="text-ui">
+                {t("admin.tunnels.fields.gatewayHint")}
+              </FieldDescription>
+              {selectedGateway && (
+                <FieldDescription className="text-ui">
+                  {t("admin.tunnels.fields.gatewayInfo", {
+                    node: selectedGateway.nodeName || "—",
+                    protocols: gatewayProtocolsText(selectedGateway),
+                    range: gatewayPortRangeText(selectedGateway),
+                    status: t(
+                      selectedGateway.shared
+                        ? "admin.tunnels.fields.gatewayShared"
+                        : "admin.tunnels.fields.gatewayNotShared"
+                    ),
+                  })}
+                </FieldDescription>
+              )}
+              {availableGateways.length === 0 && (
+                <FieldDescription className="text-ui color-destructive">
+                  {hasSharedGateway
+                    ? t("admin.tunnels.fields.noGatewayForProtocol", {
+                        protocol: protocol.toUpperCase(),
+                      })
+                    : t("admin.tunnels.fields.noSharedGateway")}
+                </FieldDescription>
+              )}
             </Field>
             <div className="grid grid-cols-[minmax(0,1fr)_8rem] gap-3">
               <Field data-disabled={pending}>
@@ -286,27 +382,33 @@ function TunnelCreateDialog({
               </Field>
             </div>
             {isWeb ? (
-              <Field data-disabled={pending}>
+              <Field
+                data-disabled={pending || availableDomains.length === 0}
+                data-invalid={availableDomains.length === 0}
+              >
                 <FieldLabel className="text-ui">
                   {t("admin.tunnels.fields.domain")}
                 </FieldLabel>
                 <Select
-                  value={domainId || domains[0]?.id || ""}
-                  readOnly={pending}
+                  value={selectedDomainId}
+                  readOnly={pending || availableDomains.length === 0}
                   onValueChange={(value) => {
                     if (value !== null) setDomainId(String(value))
                   }}
                 >
-                  <SelectTrigger className="w-full" aria-label={t("admin.tunnels.fields.domain")}>
+                  <SelectTrigger
+                    className="w-full"
+                    aria-label={t("admin.tunnels.fields.domain")}
+                    disabled={pending || availableDomains.length === 0}
+                  >
                     <SelectValue>
-                      {domains.find((domain) => domain.id === domainId)?.hostname ||
-                        domains[0]?.hostname ||
+                      {selectedDomain?.hostname ||
                         t("admin.tunnels.fields.noDomain")}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      {domains.map((domain) => (
+                      {availableDomains.map((domain) => (
                         <SelectItem key={domain.id} value={domain.id}>
                           {domain.hostname}
                         </SelectItem>
@@ -314,6 +416,14 @@ function TunnelCreateDialog({
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                <FieldDescription className="text-ui">
+                  {t("admin.tunnels.fields.domainHint")}
+                </FieldDescription>
+                {availableDomains.length === 0 && (
+                  <FieldDescription className="text-ui color-destructive">
+                    {t("admin.tunnels.fields.noAvailableDomain")}
+                  </FieldDescription>
+                )}
               </Field>
             ) : (
               <Field data-disabled={pending}>
@@ -421,7 +531,7 @@ function TunnelCreateDialog({
             >
               {t("common.actions.cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" disabled={pending || !canSubmit}>
               {pending && <Spinner data-icon="inline-start" />}
               {t("admin.common.create")}
             </Button>
@@ -847,7 +957,7 @@ export function AdminTunnelsPage() {
                 {t("admin.common.export")}
               </Button>
             )}
-            {permissions.menuCodes.has("admin:tunnel:list") && (
+            {can("admin:tunnel:view") && (
               <Button onClick={() => setCreateOpen(true)}>
                 <PlusIcon data-icon="inline-start" />
                 {t("admin.tunnels.createAction")}
@@ -961,7 +1071,11 @@ export function AdminTunnelsPage() {
       )}
 
       {createOpen && (
-        <TunnelCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
+        <TunnelCreateDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          canCreate={can("admin:tunnel:view")}
+        />
       )}
       {viewTunnel && (
         <TunnelViewDialog

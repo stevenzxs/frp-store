@@ -1987,13 +1987,14 @@
         "status": "Status",
         "tunnels": "Tunnels",
         "updatedAt": "Updated At",
-        "version": "Version"
+        "version": "Version",
+        "gateway": "Gateway"
       },
       "createAction": "Create Action",
       "createDescription": "Create Description",
       "createTitle": "Create Title",
-      "created": "Created",
-      "deleteDescription": "Delete Description",
+      "created": "Node created with a default gateway",
+      "deleteDescription": "Deleting this node makes the node and its tunnels unavailable and cannot be undone. Its default gateway is deleted as well. If the default gateway still has tunnels or clients, you will be asked to delete those tunnels first.",
       "deleteTitle": "Delete Title {{name}}",
       "deleted": "Deleted",
       "disableDescription": "Disable Description",
@@ -2080,14 +2081,59 @@
         "successNotice": "Installation complete; the node is online",
         "failedNotice": "Installation failed; check the failed step details below",
         "done": "Done",
-        "close": "Close"
+        "close": "Close",
+        "gateway": "Default gateway",
+        "gatewayRolledBack": "The default gateway was removed when the node was rolled back"
       },
       "filters": {
         "region": "Region",
         "status": "Status"
       },
       "searchPlaceholder": "Search Placeholder",
-      "updated": "Updated"
+      "updated": "Updated",
+      "gateway": {
+        "title": "Default gateway (created automatically)",
+        "description": "Saving or starting the installation automatically creates and binds a default gateway for this node, so you do not need to create one manually.",
+        "sharingNote": "Public sharing is enabled by default: protocols tcp/udp, port range 30000-30999, unlimited bandwidth. The gateway name is generated as \"<node name>-gateway\".",
+        "name": "Gateway name",
+        "id": "Gateway ID",
+        "defaultAddress": "Default address",
+        "listenAddress": "Listen address",
+        "listenPort": "Listen port",
+        "sharingStatus": "Sharing status",
+        "sharingProtocols": "Sharing protocols",
+        "sharingPortRange": "Sharing port range",
+        "sharingEnabled": "Enabled",
+        "sharingDisabled": "Disabled",
+        "platformAuth": "Platform auth",
+        "unbound": "Not bound",
+        "manage": "View / manage gateway",
+        "ensureAction": "Create default gateway",
+        "ensureTitle": "Create a default gateway for node \"{{name}}\"?",
+        "ensureDescription": "A default publicly shared gateway (protocols tcp/udp, port range 30000-30999) will be created and bound to this node. If the node already has a gateway, nothing is created.",
+        "ensureConfirm": "Create gateway",
+        "created": "Default gateway created",
+        "exists": "This node already has a gateway; nothing was created",
+        "fields": {
+          "connectUrl": "Default address / tunnel connect URL",
+          "connectUrlPlaceholder": "tcp://127.0.0.1:7000",
+          "connectUrlHint": "Address FRPC clients use to reach the gateway. 127.0.0.1 is only reachable locally or in tests; for remote devices use an IP or domain reachable from the node",
+          "bindAddr": "Listen address",
+          "bindAddrPlaceholder": "0.0.0.0",
+          "bindAddrHint": "0.0.0.0 is usually used to listen on all interfaces",
+          "bindPort": "Listen port",
+          "bindPortPlaceholder": "7000"
+        },
+        "validation": {
+          "connectUrlRequired": "Enter the tunnel connect URL for the default gateway",
+          "connectUrlInvalid": "Invalid connect URL. Use tcp://, kcp://, quic://, websocket:// or wss:// with a port between 1 and 65535 (for example tcp://127.0.0.1:7000)",
+          "bindAddrRequired": "Enter the listen address",
+          "bindAddrInvalid": "Listen address must be a valid IP address (for example 0.0.0.0, 127.0.0.1 or an IPv6 address)",
+          "bindPortRequired": "Enter the listen port",
+          "bindPortInvalid": "Listen port must be an integer between 1 and 65535"
+        },
+        "sharingSummary": "Sharing: {{status}}"
+      }
     },
     "overview": {
       "capturedAt": "Captured At {{time}}",
@@ -2431,7 +2477,17 @@
         "owner": "Owner",
         "protocol": "Protocol",
         "publicEntry": "Public Entry",
-        "remotePort": "Remote Port"
+        "remotePort": "Remote Port",
+        "gatewayHint": "Only gateways with public sharing enabled are available; unshared gateways cannot be selected",
+        "gatewayInfo": "Node: {{node}}; protocols: {{protocols}}; port range: {{range}}; {{status}}",
+        "noSharedGateway": "No shared gateway available. Enable public sharing on a gateway first.",
+        "gatewayUnavailable": "Sharing disabled (unavailable)",
+        "gatewayShared": "Public sharing",
+        "gatewayNotShared": "Not shared",
+        "domainHint": "Only verified, unbound domains owned by the target user can be selected",
+        "noAvailableDomain": "The target user has no verified, unbound domain, so HTTP/HTTPS tunnels cannot be created",
+        "noGatewayForProtocol": "No shared gateway supports {{protocol}}",
+        "gatewayProtocolUnsupported": "{{protocol}} not supported (unavailable)"
       },
       "filters": {
         "protocol": "Protocol",

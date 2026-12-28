@@ -165,6 +165,7 @@ func ConfigureRouter(appInstance app.Application, router *gin.Engine) {
 		adminRouter.POST("/nodes/export", app.WrapperAdmin(appInstance, adminHandler.ExportAdminNodes))
 		adminRouter.POST("/nodes/install", app.WrapperAdmin(appInstance, adminHandler.InstallAdminNode))
 		adminRouter.POST("/nodes/install/status", app.WrapperAdmin(appInstance, adminHandler.GetAdminNodeInstallStatus))
+		adminRouter.POST("/nodes/gateway/ensure", app.WrapperAdmin(appInstance, adminHandler.EnsureAdminNodeGateway))
 		adminRouter.POST("/downloads/get", app.WrapperAdmin(appInstance, adminHandler.GetAdminDownloads))
 
 		adminRouter.POST("/tunnels/list", app.WrapperAdmin(appInstance, adminHandler.ListAdminTunnels))

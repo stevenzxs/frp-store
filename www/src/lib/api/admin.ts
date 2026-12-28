@@ -32,6 +32,8 @@ import {
   DeleteAdminTunnelResponse,
   DeleteAdminUserRequest,
   DeleteAdminUserResponse,
+  EnsureAdminNodeGatewayRequest,
+  EnsureAdminNodeGatewayResponse,
   GetAdminDownloadsRequest,
   GetAdminDownloadsResponse,
   GetAdminNodeInstallStatusRequest,
@@ -90,13 +92,17 @@ import {
   type AdminNodeInstallStep as PbAdminNodeInstallStep,
   type AdminDomainItem as PbAdminDomainItem,
   type AdminMenuItem as PbAdminMenuItem,
+  type AdminNodeGateway as PbAdminNodeGateway,
   type AdminNodeItem as PbAdminNodeItem,
+  type AdminOptionDomain as PbAdminOptionDomain,
+  type AdminOptionGateway as PbAdminOptionGateway,
   type AdminRoleItem as PbAdminRoleItem,
   type AdminTunnelItem as PbAdminTunnelItem,
   type AdminUserItem as PbAdminUserItem,
   type NodeHealthItem as PbNodeHealthItem,
   type TrafficTrendBucket as PbTrafficTrendBucket,
 } from "../pb/api_admin"
+import { AdminNodeGatewayOptions } from "../pb/api_admin"
 import { request } from "./request"
 import type { RequestOptions } from "./request"
 
@@ -132,6 +138,14 @@ export type AdminNodeInstallStepStatus =
   | "running"
   | "success"
   | "failed"
+export type AdminNodeGateway = PbAdminNodeGateway
+export type AdminOptionGateway = PbAdminOptionGateway
+export type AdminOptionDomain = Omit<
+  PbAdminOptionDomain,
+  "verifyStatus"
+> & {
+  verifyStatus: AdminVerifyStatus
+}
 
 // 视图类型在生成的消息类型上收窄状态字段，避免手写字段与 proto 漂移。
 export type AdminOverview = Omit<
@@ -149,8 +163,9 @@ export type AdminNodeHealthItem = Omit<PbNodeHealthItem, "status"> & {
   status: AdminNodeStatus
 }
 
-export type AdminNodeItem = Omit<PbAdminNodeItem, "status"> & {
+export type AdminNodeItem = Omit<PbAdminNodeItem, "status" | "gateway"> & {
   status: AdminNodeStatus
+  gateway?: AdminNodeGateway
 }
 
 export type AdminTunnelItem = Omit<PbAdminTunnelItem, "status"> & {
@@ -232,10 +247,60 @@ export type AdminSettings = {
   security: PbSecuritySettings
 }
 
-export type AdminOptions = Pick<
-  GetAdminOptionsResponse,
-  "users" | "nodes" | "domains" | "roles"
->
+export type AdminOptions = {
+  users: { id: bigint; username: string; email: string }[]
+  nodes: { id: string; name: string; code: string }[]
+  gateways: AdminOptionGateway[]
+  domains: AdminOptionDomain[]
+  roles: { id: bigint; key: string; name: string }[]
+}
+
+export type AdminNodeGatewayInput = {
+  connectUrl: string
+  bindAddr: string
+  bindPort: number
+}
+
+export type AdminOptionsParams = {
+  userId?: string | bigint | number
+  onlyVerifiedDomains?: boolean
+}
+
+// 仅把与默认网关表单对应的三项传入 gateway 选项；其余字段留给后端默认值。
+export function buildAdminNodeGatewayOptions(
+  input: AdminNodeGatewayInput
+): AdminNodeGatewayOptions {
+  return AdminNodeGatewayOptions.create({
+    connectUrls: [input.connectUrl.trim()],
+    bindAddr: input.bindAddr.trim(),
+    bindPort: input.bindPort,
+  })
+}
+
+function normalizeNodeGateway(
+  raw: PbAdminNodeGateway | undefined
+): AdminNodeGateway | undefined {
+  if (!raw) return undefined
+  const frpServerId = raw.frpServerId ?? ""
+  const name = raw.name ?? ""
+  if (!frpServerId && !name) return undefined
+  return {
+    frpServerId,
+    name,
+    connectUrls: raw.connectUrls ?? [],
+    bindAddr: raw.bindAddr ?? "",
+    bindPort: raw.bindPort ?? 0,
+    platformAuth: raw.platformAuth ?? false,
+    sharingEnabled: raw.sharingEnabled ?? false,
+    sharingProtocols: raw.sharingProtocols ?? [],
+    sharingPortStart: raw.sharingPortStart ?? 0,
+    sharingPortEnd: raw.sharingPortEnd ?? 0,
+    configMode: raw.configMode ?? "",
+    desiredState: raw.desiredState ?? "",
+    accessHosts: raw.accessHosts ?? [],
+    version: raw.version ?? 0n,
+  }
+}
 
 function normalizeNode(raw: PbAdminNodeItem): AdminNodeItem {
   return {
@@ -250,7 +315,12 @@ function normalizeNode(raw: PbAdminNodeItem): AdminNodeItem {
     updatedAt: raw.updatedAt ?? 0n,
     lastSeenAt: raw.lastSeenAt ?? 0n,
     remark: raw.remark,
+    gateway: normalizeNodeGateway(raw.gateway),
   }
+}
+
+function normalizeVerifyStatus(value: string): AdminVerifyStatus {
+  return value === "verified" || value === "failed" ? value : "pending"
 }
 
 function normalizeDownloadComponent(value: string): AdminDownloadComponent {
@@ -545,6 +615,7 @@ export async function createAdminNode(input: {
   region: string
   status?: AdminNodeStatus
   remark?: string
+  gateway?: AdminNodeGatewayInput
 }) {
   const response = await request(
     "/api/v2/admin/nodes/create",
@@ -557,6 +628,9 @@ export async function createAdminNode(input: {
       region: input.region,
       status: input.status ?? "",
       remark: input.remark ?? "",
+      gateway: input.gateway
+        ? buildAdminNodeGatewayOptions(input.gateway)
+        : undefined,
     }
   )
   return normalizeNode(response.node ?? ({} as PbAdminNodeItem))
@@ -607,6 +681,29 @@ export async function deleteAdminNode(id: string) {
   )
 }
 
+export async function ensureAdminNodeGateway(input: {
+  id: string
+  gateway?: AdminNodeGatewayInput
+}) {
+  const response = await request(
+    "/api/v2/admin/nodes/gateway/ensure",
+    "POST",
+    EnsureAdminNodeGatewayRequest,
+    EnsureAdminNodeGatewayResponse,
+    EnsureAdminNodeGatewayRequest.create({
+      id: input.id,
+      gateway: input.gateway
+        ? buildAdminNodeGatewayOptions(input.gateway)
+        : undefined,
+    })
+  )
+  return {
+    node: response.node ? normalizeNode(response.node) : undefined,
+    gateway: normalizeNodeGateway(response.gateway),
+    created: response.created ?? false,
+  }
+}
+
 export async function installAdminNode(input: {
   name: string
   code?: string
@@ -619,6 +716,7 @@ export async function installAdminNode(input: {
   apiUrl?: string
   releaseTag?: string
   binarySource?: AdminBinarySource
+  gateway?: AdminNodeGatewayInput
 }): Promise<AdminNodeInstallResult> {
   const response = await request(
     "/api/v2/admin/nodes/install",
@@ -637,6 +735,9 @@ export async function installAdminNode(input: {
       apiUrl: input.apiUrl ?? "",
       releaseTag: input.releaseTag ?? "",
       binarySource: input.binarySource ?? "auto",
+      gateway: input.gateway
+        ? buildAdminNodeGatewayOptions(input.gateway)
+        : undefined,
     }
   )
   const rawNode = response.node
@@ -1396,6 +1497,7 @@ export async function rotateAdminKey(): Promise<{
 }
 
 export async function getAdminOptions(
+  params: AdminOptionsParams = {},
   options?: RequestOptions
 ): Promise<AdminOptions> {
   const response = await request(
@@ -1403,7 +1505,17 @@ export async function getAdminOptions(
     "POST",
     GetAdminOptionsRequest,
     GetAdminOptionsResponse,
-    {},
+    GetAdminOptionsRequest.create({
+      userId:
+        params.userId === undefined
+          ? 0n
+          : typeof params.userId === "bigint"
+            ? params.userId
+            : typeof params.userId === "number"
+              ? BigInt(Math.max(0, Math.trunc(params.userId)))
+              : parseBigIntId(params.userId),
+      onlyVerifiedDomains: params.onlyVerifiedDomains ?? false,
+    }),
     options
   )
   return {
@@ -1417,9 +1529,29 @@ export async function getAdminOptions(
       name: item.name,
       code: item.code,
     })),
+    gateways: (response.gateways ?? [])
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        nodeId: item.nodeId,
+        nodeName: item.nodeName,
+        shared: item.shared ?? false,
+        protocols: item.protocols ?? [],
+        portRangeStart: item.portRangeStart ?? 0,
+        portRangeEnd: item.portRangeEnd ?? 0,
+        connectUrls: item.connectUrls ?? [],
+        bindAddr: item.bindAddr,
+        bindPort: item.bindPort ?? 0,
+      }))
+      .filter((item) => item.id !== ""),
     domains: (response.domains ?? []).map((item) => ({
       id: item.id,
       hostname: item.hostname,
+      userId: item.userId ?? 0n,
+      userName: item.userName,
+      verifyStatus: normalizeVerifyStatus(item.verifyStatus),
+      verified: item.verified ?? false,
+      bound: item.bound ?? false,
     })),
     roles: (response.roles ?? []).map((item) => ({
       id: item.id ?? 0n,

@@ -30,6 +30,7 @@ type Query interface {
 
 type Mutation interface {
 	AdminMutation
+	AdminNodeMutation
 	AgentMutation
 	FRPClientMutation
 	FRPServerMutation
@@ -85,6 +86,7 @@ type compositeQuery struct {
 
 type compositeMutation struct {
 	AdminMutation
+	AdminNodeMutation
 	AgentMutation
 	FRPClientMutation
 	FRPServerMutation
@@ -131,6 +133,7 @@ func NewMutation(ctx *app.Context) Mutation {
 	base := &mutationImpl{ctx: ctx}
 	return &compositeMutation{
 		AdminMutation:         newAdminMutation(base),
+		AdminNodeMutation:     newAdminNodeMutation(base),
 		FRPClientMutation:     newFRPClientMutation(base),
 		FRPServerMutation:     newFRPServerMutation(base),
 		AgentMutation:         newAgentMutation(base),

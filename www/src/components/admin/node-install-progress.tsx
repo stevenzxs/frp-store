@@ -18,9 +18,15 @@ import {
   adminNodeInstallStateLabelKey,
   adminNodeInstallStepKeys,
   adminNodeInstallStepLabelKey,
+  isInstallGatewayRolledBack,
   isTerminalInstallState,
 } from "@/lib/admin/node-install"
-import { adminKeys, useAdminNodeInstallStatus } from "@/lib/query/admin"
+import { gatewayConnectUrlsText } from "@/lib/admin/node-gateway"
+import {
+  adminKeys,
+  invalidateAdminNodeRelatedCaches,
+  useAdminNodeInstallStatus,
+} from "@/lib/query/admin"
 import type {
   AdminNodeInstallState,
   AdminNodeInstallStep,
@@ -117,17 +123,25 @@ export function NodeInstallProgress({
         status: "pending" as const,
         detail: "",
       }))
+  const nodeStillExists = Boolean(data?.node)
+  const gatewayRolledBack = isInstallGatewayRolledBack({
+    state,
+    steps,
+    message,
+    nodeStillExists,
+  })
   const pollFailed = (pollResult?.failures ?? 0) >= 3 && pollError != null
 
   useEffect(() => {
     if (state === "failed") {
-      void client.invalidateQueries({ queryKey: adminKeys.all })
+      invalidateAdminNodeRelatedCaches(client)
       return
     }
     if (state !== "success") return
     let cancelled = false
     const targetId = nodeId
     async function refreshNodesUntilOnline() {
+      invalidateAdminNodeRelatedCaches(client)
       for (let attempt = 0; attempt < 5 && !cancelled; attempt += 1) {
         await client.invalidateQueries({ queryKey: adminKeys.all })
         await client.refetchQueries({ queryKey: ["admin", "nodes"] })
@@ -168,6 +182,28 @@ export function NodeInstallProgress({
             <span className="text-ui color-muted wrap-anywhere">
               {t("admin.nodes.install.taskId")}：{taskId}
             </span>
+            {node?.gateway && gatewayRolledBack && (
+              <p className="text-ui color-muted wrap-anywhere border-t border-border pt-2">
+                {t("admin.nodes.install.gatewayRolledBack")}
+              </p>
+            )}
+            {node?.gateway && !gatewayRolledBack && (
+              <div className="flex min-w-0 flex-col gap-0.5 border-t border-border pt-2">
+                <span className="text-ui font-medium">
+                  {t("admin.nodes.install.gateway")}
+                </span>
+                <span className="text-ui color-muted wrap-anywhere">
+                  {t("admin.nodes.gateway.name")}：{node.gateway.name || "—"}
+                </span>
+                <span className="text-ui color-muted wrap-anywhere">
+                  {t("admin.nodes.gateway.id")}：{node.gateway.frpServerId || "—"}
+                </span>
+                <span className="text-ui color-muted wrap-anywhere">
+                  {t("admin.nodes.gateway.defaultAddress")}：
+                  {gatewayConnectUrlsText(node.gateway)}
+                </span>
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {nodeStatus && <AdminNodeStatusBadge status={nodeStatus} />}

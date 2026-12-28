@@ -274,5 +274,22 @@ func ValidateAccessHost(host string) error {
 	if err != nil || host == "" || strings.TrimSpace(host) != host || strings.ContainsAny(host, ":/*?#@[]\\") || u.Hostname() != host || u.Path != "" {
 		return fmt.Errorf("access host must be a domain or IP without port or path")
 	}
+	if len(host) > 253 {
+		return fmt.Errorf("access host is too long")
+	}
+	for _, label := range strings.Split(host, ".") {
+		if len(label) == 0 || len(label) > 63 {
+			return fmt.Errorf("access host has an invalid label")
+		}
+		for i := 0; i < len(label); i++ {
+			c := label[i]
+			if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '-' {
+				return fmt.Errorf("access host has an invalid label")
+			}
+		}
+		if label[0] == '-' || label[len(label)-1] == '-' {
+			return fmt.Errorf("access host has an invalid label")
+		}
+	}
 	return nil
 }

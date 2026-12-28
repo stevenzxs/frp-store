@@ -1,8 +1,10 @@
 import type { ParseKeys } from "i18next"
 import type {
   AdminBinarySource,
+  AdminNodeGatewayInput,
   AdminNodeInstallState,
 } from "../api/admin"
+import { isConnectUrl } from "../frp-server-config"
 
 export const adminNodeRegions = [
   "华东",
@@ -27,6 +29,31 @@ export const adminNodeInstallStepKeys = [
   "start",
   "wait_online",
 ] as const
+
+export const defaultNodeGatewayConnectUrl = "tcp://127.0.0.1:7000"
+export const defaultNodeGatewayBindAddr = "0.0.0.0"
+export const defaultNodeGatewayBindPort = "7000"
+
+export type NodeGatewayFormField =
+  | "gatewayConnectUrl"
+  | "gatewayBindAddr"
+  | "gatewayBindPort"
+
+export type NodeGatewayFormValues = {
+  gatewayConnectUrl: string
+  gatewayBindAddr: string
+  gatewayBindPort: string
+}
+
+export type NodeGatewayValidationErrors = Partial<
+  Record<NodeGatewayFormField, ParseKeys>
+>
+
+export const defaultNodeGatewayFormValues: NodeGatewayFormValues = {
+  gatewayConnectUrl: defaultNodeGatewayConnectUrl,
+  gatewayBindAddr: defaultNodeGatewayBindAddr,
+  gatewayBindPort: defaultNodeGatewayBindPort,
+}
 
 export const adminNodeInstallStateLabelKey: Record<
   AdminNodeInstallState,
@@ -63,6 +90,27 @@ export function isTerminalInstallState(state: AdminNodeInstallState): boolean {
   return state === "success" || state === "failed"
 }
 
+const installRollbackStepKeys = new Set(["connect", "probe", "download"])
+
+export type InstallGatewayRollbackInput = {
+  state: AdminNodeInstallState
+  steps: readonly { key: string; status: string }[]
+  message: string
+  nodeStillExists: boolean
+}
+
+// connect/probe/download 失败后后端会回滚删除新 Agent 与默认网关；此时终态弹窗不再展示已删除的网关信息。
+export function isInstallGatewayRolledBack(
+  input: InstallGatewayRollbackInput
+): boolean {
+  if (input.state !== "failed" || input.nodeStillExists) return false
+  const text = input.message
+  if (/回滚删除.*失败/.test(text)) return false
+  if (text.includes("已回滚删除")) return true
+  const failedStep = input.steps.find((step) => step.status === "failed")?.key
+  return failedStep !== undefined && installRollbackStepKeys.has(failedStep)
+}
+
 export type NodeInstallFormField =
   | "name"
   | "region"
@@ -74,12 +122,13 @@ export type NodeInstallFormField =
   | "apiUrl"
   | "releaseTag"
   | "binarySource"
+  | NodeGatewayFormField
 
 export type NodeInstallValidationErrors = Partial<
   Record<NodeInstallFormField, ParseKeys>
 >
 
-export type NodeInstallFormValues = {
+export type NodeInstallFormValues = NodeGatewayFormValues & {
   name: string
   region: string
   remark: string
@@ -91,6 +140,14 @@ export type NodeInstallFormValues = {
   releaseTag: string
   binarySource: AdminBinarySource
 }
+
+export type NodeManualFormValues = NodeGatewayFormValues & {
+  name: string
+}
+
+export type NodeManualValidationErrors = Partial<
+  Record<"name" | NodeGatewayFormField, ParseKeys>
+>
 
 const hostnamePattern =
   /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/
@@ -128,6 +185,23 @@ export function isValidSshPort(raw: string): boolean {
   if (!/^\d+$/.test(value)) return false
   const port = Number(value)
   return Number.isInteger(port) && port >= 1 && port <= 65535
+}
+
+export function isValidGatewayBindAddr(raw: string): boolean {
+  const value = raw.trim()
+  if (!value || value.length > 64 || /\s/.test(value)) return false
+  if (isIPv4Host(value)) {
+    return value
+      .split(".")
+      .every((part) => part === "0" || !part.startsWith("0"))
+  }
+  if (!value.includes(":")) return false
+  try {
+    const url = new URL(`http://[${value}]/`)
+    return url.hostname.startsWith("[") && url.hostname.endsWith("]")
+  } catch {
+    return false
+  }
 }
 
 export function isValidApiUrl(raw: string): boolean {
@@ -185,6 +259,54 @@ export function shouldWarnLoopbackMaster(
     : isLoopbackHostname(currentHostname)
 }
 
+export function validateNodeGatewayForm(
+  values: NodeGatewayFormValues
+): NodeGatewayValidationErrors {
+  const errors: NodeGatewayValidationErrors = {}
+  const connectUrl = values.gatewayConnectUrl.trim()
+  if (!connectUrl)
+    errors.gatewayConnectUrl =
+      "admin.nodes.gateway.validation.connectUrlRequired"
+  else if (!isConnectUrl(connectUrl))
+    errors.gatewayConnectUrl =
+      "admin.nodes.gateway.validation.connectUrlInvalid"
+
+  const bindAddr = values.gatewayBindAddr.trim()
+  if (!bindAddr)
+    errors.gatewayBindAddr = "admin.nodes.gateway.validation.bindAddrRequired"
+  else if (!isValidGatewayBindAddr(bindAddr))
+    errors.gatewayBindAddr = "admin.nodes.gateway.validation.bindAddrInvalid"
+
+  const bindPort = values.gatewayBindPort.trim()
+  if (!bindPort)
+    errors.gatewayBindPort = "admin.nodes.gateway.validation.bindPortRequired"
+  else if (!isValidSshPort(bindPort))
+    errors.gatewayBindPort = "admin.nodes.gateway.validation.bindPortInvalid"
+
+  return errors
+}
+
+export function validateNodeManualForm(
+  values: NodeManualFormValues
+): NodeManualValidationErrors {
+  const errors: NodeManualValidationErrors = {}
+  const name = values.name.trim()
+  if (!name) errors.name = "admin.nodes.install.validation.nameRequired"
+  else if ([...name].length > 255)
+    errors.name = "admin.nodes.install.validation.nameTooLong"
+  return { ...errors, ...validateNodeGatewayForm(values) }
+}
+
+export function nodeGatewayInputFromForm(
+  values: NodeGatewayFormValues
+): AdminNodeGatewayInput {
+  return {
+    connectUrl: values.gatewayConnectUrl.trim(),
+    bindAddr: values.gatewayBindAddr.trim(),
+    bindPort: Number(values.gatewayBindPort.trim()),
+  }
+}
+
 export function validateNodeInstallForm(
   values: NodeInstallFormValues
 ): NodeInstallValidationErrors {
@@ -234,5 +356,5 @@ export function validateNodeInstallForm(
   if (releaseTag && !isValidReleaseTag(releaseTag))
     errors.releaseTag = "admin.nodes.install.validation.releaseTagInvalid"
 
-  return errors
+  return { ...errors, ...validateNodeGatewayForm(values) }
 }

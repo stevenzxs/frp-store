@@ -322,6 +322,122 @@ export interface AdminNodeItem {
      * @generated from protobuf field: string remark = 11
      */
     remark: string;
+    /**
+     * @generated from protobuf field: api_admin.AdminNodeGateway gateway = 12
+     */
+    gateway?: AdminNodeGateway;
+}
+/**
+ * AdminNodeGatewayOptions 是新建/安装节点时可选覆盖默认网关的参数；空值或 0 回退后端默认值。
+ *
+ * @generated from protobuf message api_admin.AdminNodeGatewayOptions
+ */
+export interface AdminNodeGatewayOptions {
+    /**
+     * 网关名称；gateway_name 非空时优先使用 gateway_name。
+     *
+     * @generated from protobuf field: string name = 1
+     */
+    name: string;
+    /**
+     * @generated from protobuf field: repeated string connect_urls = 2
+     */
+    connectUrls: string[];
+    /**
+     * @generated from protobuf field: string bind_addr = 3
+     */
+    bindAddr: string;
+    /**
+     * @generated from protobuf field: int32 bind_port = 4
+     */
+    bindPort: number;
+    /**
+     * @generated from protobuf field: optional bool sharing_enabled = 5
+     */
+    sharingEnabled?: boolean;
+    /**
+     * @generated from protobuf field: optional string gateway_name = 6
+     */
+    gatewayName?: string;
+    /**
+     * @generated from protobuf field: repeated string sharing_protocols = 7
+     */
+    sharingProtocols: string[];
+    /**
+     * @generated from protobuf field: int32 sharing_port_start = 8
+     */
+    sharingPortStart: number;
+    /**
+     * @generated from protobuf field: int32 sharing_port_end = 9
+     */
+    sharingPortEnd: number;
+    /**
+     * @generated from protobuf field: repeated string access_hosts = 10
+     */
+    accessHosts: string[];
+}
+/**
+ * AdminNodeGateway 是节点上默认/首选网关的摘要，供列表/详情/创建/安装状态展示。
+ *
+ * @generated from protobuf message api_admin.AdminNodeGateway
+ */
+export interface AdminNodeGateway {
+    /**
+     * @generated from protobuf field: string frp_server_id = 1
+     */
+    frpServerId: string;
+    /**
+     * @generated from protobuf field: string name = 2
+     */
+    name: string;
+    /**
+     * @generated from protobuf field: repeated string connect_urls = 3
+     */
+    connectUrls: string[];
+    /**
+     * @generated from protobuf field: string bind_addr = 4
+     */
+    bindAddr: string;
+    /**
+     * @generated from protobuf field: int32 bind_port = 5
+     */
+    bindPort: number;
+    /**
+     * @generated from protobuf field: bool platform_auth = 6
+     */
+    platformAuth: boolean;
+    /**
+     * @generated from protobuf field: bool sharing_enabled = 7
+     */
+    sharingEnabled: boolean;
+    /**
+     * @generated from protobuf field: repeated string sharing_protocols = 8
+     */
+    sharingProtocols: string[];
+    /**
+     * @generated from protobuf field: int32 sharing_port_start = 9
+     */
+    sharingPortStart: number;
+    /**
+     * @generated from protobuf field: int32 sharing_port_end = 10
+     */
+    sharingPortEnd: number;
+    /**
+     * @generated from protobuf field: string config_mode = 11
+     */
+    configMode: string;
+    /**
+     * @generated from protobuf field: string desired_state = 12
+     */
+    desiredState: string;
+    /**
+     * @generated from protobuf field: repeated string access_hosts = 13
+     */
+    accessHosts: string[];
+    /**
+     * @generated from protobuf field: int64 version = 14
+     */
+    version: bigint;
 }
 /**
  * @generated from protobuf message api_admin.ListAdminNodesRequest
@@ -393,6 +509,10 @@ export interface CreateAdminNodeRequest {
      * @generated from protobuf field: string remark = 5
      */
     remark: string;
+    /**
+     * @generated from protobuf field: api_admin.AdminNodeGatewayOptions gateway = 6
+     */
+    gateway?: AdminNodeGatewayOptions;
 }
 /**
  * @generated from protobuf message api_admin.CreateAdminNodeResponse
@@ -488,6 +608,42 @@ export interface DeleteAdminNodeResponse {
      * @generated from protobuf field: optional common.Status status = 1
      */
     status?: Status;
+}
+/**
+ * EnsureAdminNodeGatewayRequest 为已有节点幂等补建默认网关；节点已有任意网关时直接返回已有网关。
+ *
+ * @generated from protobuf message api_admin.EnsureAdminNodeGatewayRequest
+ */
+export interface EnsureAdminNodeGatewayRequest {
+    /**
+     * @generated from protobuf field: string id = 1
+     */
+    id: string;
+    /**
+     * @generated from protobuf field: api_admin.AdminNodeGatewayOptions gateway = 2
+     */
+    gateway?: AdminNodeGatewayOptions;
+}
+/**
+ * @generated from protobuf message api_admin.EnsureAdminNodeGatewayResponse
+ */
+export interface EnsureAdminNodeGatewayResponse {
+    /**
+     * @generated from protobuf field: optional common.Status status = 1
+     */
+    status?: Status;
+    /**
+     * @generated from protobuf field: api_admin.AdminNodeItem node = 2
+     */
+    node?: AdminNodeItem;
+    /**
+     * @generated from protobuf field: api_admin.AdminNodeGateway gateway = 3
+     */
+    gateway?: AdminNodeGateway;
+    /**
+     * @generated from protobuf field: bool created = 4
+     */
+    created: boolean;
 }
 /**
  * @generated from protobuf message api_admin.AdminTunnelItem
@@ -1935,6 +2091,57 @@ export interface AdminOptionNode {
     code: string;
 }
 /**
+ * @generated from protobuf message api_admin.AdminOptionGateway
+ */
+export interface AdminOptionGateway {
+    /**
+     * id 是网关 frp_server_id，可直接作为管理员新建隧道的 node_id。
+     *
+     * @generated from protobuf field: string id = 1
+     */
+    id: string;
+    /**
+     * @generated from protobuf field: string name = 2
+     */
+    name: string;
+    /**
+     * @generated from protobuf field: string node_id = 3
+     */
+    nodeId: string;
+    /**
+     * @generated from protobuf field: string node_name = 4
+     */
+    nodeName: string;
+    /**
+     * @generated from protobuf field: bool shared = 5
+     */
+    shared: boolean;
+    /**
+     * @generated from protobuf field: repeated string protocols = 6
+     */
+    protocols: string[];
+    /**
+     * @generated from protobuf field: int32 port_range_start = 7
+     */
+    portRangeStart: number;
+    /**
+     * @generated from protobuf field: int32 port_range_end = 8
+     */
+    portRangeEnd: number;
+    /**
+     * @generated from protobuf field: repeated string connect_urls = 9
+     */
+    connectUrls: string[];
+    /**
+     * @generated from protobuf field: string bind_addr = 10
+     */
+    bindAddr: string;
+    /**
+     * @generated from protobuf field: int32 bind_port = 11
+     */
+    bindPort: number;
+}
+/**
  * @generated from protobuf message api_admin.AdminOptionDomain
  */
 export interface AdminOptionDomain {
@@ -1946,6 +2153,26 @@ export interface AdminOptionDomain {
      * @generated from protobuf field: string hostname = 2
      */
     hostname: string;
+    /**
+     * @generated from protobuf field: int64 user_id = 3
+     */
+    userId: bigint;
+    /**
+     * @generated from protobuf field: string user_name = 4
+     */
+    userName: string;
+    /**
+     * @generated from protobuf field: string verify_status = 5
+     */
+    verifyStatus: string;
+    /**
+     * @generated from protobuf field: bool verified = 6
+     */
+    verified: boolean;
+    /**
+     * @generated from protobuf field: bool bound = 7
+     */
+    bound: boolean;
 }
 /**
  * @generated from protobuf message api_admin.AdminOptionRole
@@ -1968,6 +2195,18 @@ export interface AdminOptionRole {
  * @generated from protobuf message api_admin.GetAdminOptionsRequest
  */
 export interface GetAdminOptionsRequest {
+    /**
+     * 可选：仅返回指定用户的域名（仍保留其他选项为全量）。
+     *
+     * @generated from protobuf field: int64 user_id = 1
+     */
+    userId: bigint;
+    /**
+     * 可选：域名仅返回已验证的。
+     *
+     * @generated from protobuf field: bool only_verified_domains = 2
+     */
+    onlyVerifiedDomains: boolean;
 }
 /**
  * @generated from protobuf message api_admin.GetAdminOptionsResponse
@@ -1993,6 +2232,10 @@ export interface GetAdminOptionsResponse {
      * @generated from protobuf field: repeated api_admin.AdminOptionRole roles = 5
      */
     roles: AdminOptionRole[];
+    /**
+     * @generated from protobuf field: repeated api_admin.AdminOptionGateway gateways = 6
+     */
+    gateways: AdminOptionGateway[];
 }
 /**
  * @generated from protobuf message api_admin.ExportAdminDataResponse
@@ -2166,6 +2409,10 @@ export interface InstallAdminNodeRequest {
      * @generated from protobuf field: string binary_source = 11
      */
     binarySource: string;
+    /**
+     * @generated from protobuf field: api_admin.AdminNodeGatewayOptions gateway = 12
+     */
+    gateway?: AdminNodeGatewayOptions;
 }
 /**
  * @generated from protobuf message api_admin.InstallAdminNodeResponse
@@ -3076,7 +3323,8 @@ class AdminNodeItem$Type extends MessageType<AdminNodeItem> {
             { no: 8, name: "version", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 9, name: "updated_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
             { no: 10, name: "last_seen_at", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
-            { no: 11, name: "remark", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 11, name: "remark", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 12, name: "gateway", kind: "message", T: () => AdminNodeGateway }
         ]);
     }
     create(value?: PartialMessage<AdminNodeItem>): AdminNodeItem {
@@ -3134,6 +3382,9 @@ class AdminNodeItem$Type extends MessageType<AdminNodeItem> {
                 case /* string remark */ 11:
                     message.remark = reader.string();
                     break;
+                case /* api_admin.AdminNodeGateway gateway */ 12:
+                    message.gateway = AdminNodeGateway.internalBinaryRead(reader, reader.uint32(), options, message.gateway);
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -3179,6 +3430,9 @@ class AdminNodeItem$Type extends MessageType<AdminNodeItem> {
         /* string remark = 11; */
         if (message.remark !== "")
             writer.tag(11, WireType.LengthDelimited).string(message.remark);
+        /* api_admin.AdminNodeGateway gateway = 12; */
+        if (message.gateway)
+            AdminNodeGateway.internalBinaryWrite(message.gateway, writer.tag(12, WireType.LengthDelimited).fork(), options).join();
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -3189,6 +3443,274 @@ class AdminNodeItem$Type extends MessageType<AdminNodeItem> {
  * @generated MessageType for protobuf message api_admin.AdminNodeItem
  */
 export const AdminNodeItem = new AdminNodeItem$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class AdminNodeGatewayOptions$Type extends MessageType<AdminNodeGatewayOptions> {
+    constructor() {
+        super("api_admin.AdminNodeGatewayOptions", [
+            { no: 1, name: "name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "connect_urls", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "bind_addr", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "bind_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 5, name: "sharing_enabled", kind: "scalar", opt: true, T: 8 /*ScalarType.BOOL*/ },
+            { no: 6, name: "gateway_name", kind: "scalar", opt: true, T: 9 /*ScalarType.STRING*/ },
+            { no: 7, name: "sharing_protocols", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 8, name: "sharing_port_start", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 9, name: "sharing_port_end", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 10, name: "access_hosts", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ }
+        ]);
+    }
+    create(value?: PartialMessage<AdminNodeGatewayOptions>): AdminNodeGatewayOptions {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.name = "";
+        message.connectUrls = [];
+        message.bindAddr = "";
+        message.bindPort = 0;
+        message.sharingProtocols = [];
+        message.sharingPortStart = 0;
+        message.sharingPortEnd = 0;
+        message.accessHosts = [];
+        if (value !== undefined)
+            reflectionMergePartial<AdminNodeGatewayOptions>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: AdminNodeGatewayOptions): AdminNodeGatewayOptions {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string name */ 1:
+                    message.name = reader.string();
+                    break;
+                case /* repeated string connect_urls */ 2:
+                    message.connectUrls.push(reader.string());
+                    break;
+                case /* string bind_addr */ 3:
+                    message.bindAddr = reader.string();
+                    break;
+                case /* int32 bind_port */ 4:
+                    message.bindPort = reader.int32();
+                    break;
+                case /* optional bool sharing_enabled */ 5:
+                    message.sharingEnabled = reader.bool();
+                    break;
+                case /* optional string gateway_name */ 6:
+                    message.gatewayName = reader.string();
+                    break;
+                case /* repeated string sharing_protocols */ 7:
+                    message.sharingProtocols.push(reader.string());
+                    break;
+                case /* int32 sharing_port_start */ 8:
+                    message.sharingPortStart = reader.int32();
+                    break;
+                case /* int32 sharing_port_end */ 9:
+                    message.sharingPortEnd = reader.int32();
+                    break;
+                case /* repeated string access_hosts */ 10:
+                    message.accessHosts.push(reader.string());
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: AdminNodeGatewayOptions, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string name = 1; */
+        if (message.name !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.name);
+        /* repeated string connect_urls = 2; */
+        for (let i = 0; i < message.connectUrls.length; i++)
+            writer.tag(2, WireType.LengthDelimited).string(message.connectUrls[i]);
+        /* string bind_addr = 3; */
+        if (message.bindAddr !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.bindAddr);
+        /* int32 bind_port = 4; */
+        if (message.bindPort !== 0)
+            writer.tag(4, WireType.Varint).int32(message.bindPort);
+        /* optional bool sharing_enabled = 5; */
+        if (message.sharingEnabled !== undefined)
+            writer.tag(5, WireType.Varint).bool(message.sharingEnabled);
+        /* optional string gateway_name = 6; */
+        if (message.gatewayName !== undefined)
+            writer.tag(6, WireType.LengthDelimited).string(message.gatewayName);
+        /* repeated string sharing_protocols = 7; */
+        for (let i = 0; i < message.sharingProtocols.length; i++)
+            writer.tag(7, WireType.LengthDelimited).string(message.sharingProtocols[i]);
+        /* int32 sharing_port_start = 8; */
+        if (message.sharingPortStart !== 0)
+            writer.tag(8, WireType.Varint).int32(message.sharingPortStart);
+        /* int32 sharing_port_end = 9; */
+        if (message.sharingPortEnd !== 0)
+            writer.tag(9, WireType.Varint).int32(message.sharingPortEnd);
+        /* repeated string access_hosts = 10; */
+        for (let i = 0; i < message.accessHosts.length; i++)
+            writer.tag(10, WireType.LengthDelimited).string(message.accessHosts[i]);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_admin.AdminNodeGatewayOptions
+ */
+export const AdminNodeGatewayOptions = new AdminNodeGatewayOptions$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class AdminNodeGateway$Type extends MessageType<AdminNodeGateway> {
+    constructor() {
+        super("api_admin.AdminNodeGateway", [
+            { no: 1, name: "frp_server_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "connect_urls", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "bind_addr", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "bind_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 6, name: "platform_auth", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 7, name: "sharing_enabled", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 8, name: "sharing_protocols", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 9, name: "sharing_port_start", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 10, name: "sharing_port_end", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 11, name: "config_mode", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 12, name: "desired_state", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 13, name: "access_hosts", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 14, name: "version", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ }
+        ]);
+    }
+    create(value?: PartialMessage<AdminNodeGateway>): AdminNodeGateway {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.frpServerId = "";
+        message.name = "";
+        message.connectUrls = [];
+        message.bindAddr = "";
+        message.bindPort = 0;
+        message.platformAuth = false;
+        message.sharingEnabled = false;
+        message.sharingProtocols = [];
+        message.sharingPortStart = 0;
+        message.sharingPortEnd = 0;
+        message.configMode = "";
+        message.desiredState = "";
+        message.accessHosts = [];
+        message.version = 0n;
+        if (value !== undefined)
+            reflectionMergePartial<AdminNodeGateway>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: AdminNodeGateway): AdminNodeGateway {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string frp_server_id */ 1:
+                    message.frpServerId = reader.string();
+                    break;
+                case /* string name */ 2:
+                    message.name = reader.string();
+                    break;
+                case /* repeated string connect_urls */ 3:
+                    message.connectUrls.push(reader.string());
+                    break;
+                case /* string bind_addr */ 4:
+                    message.bindAddr = reader.string();
+                    break;
+                case /* int32 bind_port */ 5:
+                    message.bindPort = reader.int32();
+                    break;
+                case /* bool platform_auth */ 6:
+                    message.platformAuth = reader.bool();
+                    break;
+                case /* bool sharing_enabled */ 7:
+                    message.sharingEnabled = reader.bool();
+                    break;
+                case /* repeated string sharing_protocols */ 8:
+                    message.sharingProtocols.push(reader.string());
+                    break;
+                case /* int32 sharing_port_start */ 9:
+                    message.sharingPortStart = reader.int32();
+                    break;
+                case /* int32 sharing_port_end */ 10:
+                    message.sharingPortEnd = reader.int32();
+                    break;
+                case /* string config_mode */ 11:
+                    message.configMode = reader.string();
+                    break;
+                case /* string desired_state */ 12:
+                    message.desiredState = reader.string();
+                    break;
+                case /* repeated string access_hosts */ 13:
+                    message.accessHosts.push(reader.string());
+                    break;
+                case /* int64 version */ 14:
+                    message.version = reader.int64().toBigInt();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: AdminNodeGateway, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string frp_server_id = 1; */
+        if (message.frpServerId !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.frpServerId);
+        /* string name = 2; */
+        if (message.name !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.name);
+        /* repeated string connect_urls = 3; */
+        for (let i = 0; i < message.connectUrls.length; i++)
+            writer.tag(3, WireType.LengthDelimited).string(message.connectUrls[i]);
+        /* string bind_addr = 4; */
+        if (message.bindAddr !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.bindAddr);
+        /* int32 bind_port = 5; */
+        if (message.bindPort !== 0)
+            writer.tag(5, WireType.Varint).int32(message.bindPort);
+        /* bool platform_auth = 6; */
+        if (message.platformAuth !== false)
+            writer.tag(6, WireType.Varint).bool(message.platformAuth);
+        /* bool sharing_enabled = 7; */
+        if (message.sharingEnabled !== false)
+            writer.tag(7, WireType.Varint).bool(message.sharingEnabled);
+        /* repeated string sharing_protocols = 8; */
+        for (let i = 0; i < message.sharingProtocols.length; i++)
+            writer.tag(8, WireType.LengthDelimited).string(message.sharingProtocols[i]);
+        /* int32 sharing_port_start = 9; */
+        if (message.sharingPortStart !== 0)
+            writer.tag(9, WireType.Varint).int32(message.sharingPortStart);
+        /* int32 sharing_port_end = 10; */
+        if (message.sharingPortEnd !== 0)
+            writer.tag(10, WireType.Varint).int32(message.sharingPortEnd);
+        /* string config_mode = 11; */
+        if (message.configMode !== "")
+            writer.tag(11, WireType.LengthDelimited).string(message.configMode);
+        /* string desired_state = 12; */
+        if (message.desiredState !== "")
+            writer.tag(12, WireType.LengthDelimited).string(message.desiredState);
+        /* repeated string access_hosts = 13; */
+        for (let i = 0; i < message.accessHosts.length; i++)
+            writer.tag(13, WireType.LengthDelimited).string(message.accessHosts[i]);
+        /* int64 version = 14; */
+        if (message.version !== 0n)
+            writer.tag(14, WireType.Varint).int64(message.version);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_admin.AdminNodeGateway
+ */
+export const AdminNodeGateway = new AdminNodeGateway$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class ListAdminNodesRequest$Type extends MessageType<ListAdminNodesRequest> {
     constructor() {
@@ -3346,7 +3868,8 @@ class CreateAdminNodeRequest$Type extends MessageType<CreateAdminNodeRequest> {
             { no: 2, name: "code", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 3, name: "region", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 4, name: "status", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 5, name: "remark", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 5, name: "remark", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 6, name: "gateway", kind: "message", T: () => AdminNodeGatewayOptions }
         ]);
     }
     create(value?: PartialMessage<CreateAdminNodeRequest>): CreateAdminNodeRequest {
@@ -3380,6 +3903,9 @@ class CreateAdminNodeRequest$Type extends MessageType<CreateAdminNodeRequest> {
                 case /* string remark */ 5:
                     message.remark = reader.string();
                     break;
+                case /* api_admin.AdminNodeGatewayOptions gateway */ 6:
+                    message.gateway = AdminNodeGatewayOptions.internalBinaryRead(reader, reader.uint32(), options, message.gateway);
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -3407,6 +3933,9 @@ class CreateAdminNodeRequest$Type extends MessageType<CreateAdminNodeRequest> {
         /* string remark = 5; */
         if (message.remark !== "")
             writer.tag(5, WireType.LengthDelimited).string(message.remark);
+        /* api_admin.AdminNodeGatewayOptions gateway = 6; */
+        if (message.gateway)
+            AdminNodeGatewayOptions.internalBinaryWrite(message.gateway, writer.tag(6, WireType.LengthDelimited).fork(), options).join();
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -3803,6 +4332,128 @@ class DeleteAdminNodeResponse$Type extends MessageType<DeleteAdminNodeResponse> 
  * @generated MessageType for protobuf message api_admin.DeleteAdminNodeResponse
  */
 export const DeleteAdminNodeResponse = new DeleteAdminNodeResponse$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class EnsureAdminNodeGatewayRequest$Type extends MessageType<EnsureAdminNodeGatewayRequest> {
+    constructor() {
+        super("api_admin.EnsureAdminNodeGatewayRequest", [
+            { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "gateway", kind: "message", T: () => AdminNodeGatewayOptions }
+        ]);
+    }
+    create(value?: PartialMessage<EnsureAdminNodeGatewayRequest>): EnsureAdminNodeGatewayRequest {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.id = "";
+        if (value !== undefined)
+            reflectionMergePartial<EnsureAdminNodeGatewayRequest>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: EnsureAdminNodeGatewayRequest): EnsureAdminNodeGatewayRequest {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string id */ 1:
+                    message.id = reader.string();
+                    break;
+                case /* api_admin.AdminNodeGatewayOptions gateway */ 2:
+                    message.gateway = AdminNodeGatewayOptions.internalBinaryRead(reader, reader.uint32(), options, message.gateway);
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: EnsureAdminNodeGatewayRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string id = 1; */
+        if (message.id !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.id);
+        /* api_admin.AdminNodeGatewayOptions gateway = 2; */
+        if (message.gateway)
+            AdminNodeGatewayOptions.internalBinaryWrite(message.gateway, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_admin.EnsureAdminNodeGatewayRequest
+ */
+export const EnsureAdminNodeGatewayRequest = new EnsureAdminNodeGatewayRequest$Type();
+// @generated message type with reflection information, may provide speed optimized methods
+class EnsureAdminNodeGatewayResponse$Type extends MessageType<EnsureAdminNodeGatewayResponse> {
+    constructor() {
+        super("api_admin.EnsureAdminNodeGatewayResponse", [
+            { no: 1, name: "status", kind: "message", T: () => Status },
+            { no: 2, name: "node", kind: "message", T: () => AdminNodeItem },
+            { no: 3, name: "gateway", kind: "message", T: () => AdminNodeGateway },
+            { no: 4, name: "created", kind: "scalar", T: 8 /*ScalarType.BOOL*/ }
+        ]);
+    }
+    create(value?: PartialMessage<EnsureAdminNodeGatewayResponse>): EnsureAdminNodeGatewayResponse {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.created = false;
+        if (value !== undefined)
+            reflectionMergePartial<EnsureAdminNodeGatewayResponse>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: EnsureAdminNodeGatewayResponse): EnsureAdminNodeGatewayResponse {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* optional common.Status status */ 1:
+                    message.status = Status.internalBinaryRead(reader, reader.uint32(), options, message.status);
+                    break;
+                case /* api_admin.AdminNodeItem node */ 2:
+                    message.node = AdminNodeItem.internalBinaryRead(reader, reader.uint32(), options, message.node);
+                    break;
+                case /* api_admin.AdminNodeGateway gateway */ 3:
+                    message.gateway = AdminNodeGateway.internalBinaryRead(reader, reader.uint32(), options, message.gateway);
+                    break;
+                case /* bool created */ 4:
+                    message.created = reader.bool();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: EnsureAdminNodeGatewayResponse, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* optional common.Status status = 1; */
+        if (message.status)
+            Status.internalBinaryWrite(message.status, writer.tag(1, WireType.LengthDelimited).fork(), options).join();
+        /* api_admin.AdminNodeItem node = 2; */
+        if (message.node)
+            AdminNodeItem.internalBinaryWrite(message.node, writer.tag(2, WireType.LengthDelimited).fork(), options).join();
+        /* api_admin.AdminNodeGateway gateway = 3; */
+        if (message.gateway)
+            AdminNodeGateway.internalBinaryWrite(message.gateway, writer.tag(3, WireType.LengthDelimited).fork(), options).join();
+        /* bool created = 4; */
+        if (message.created !== false)
+            writer.tag(4, WireType.Varint).bool(message.created);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_admin.EnsureAdminNodeGatewayResponse
+ */
+export const EnsureAdminNodeGatewayResponse = new EnsureAdminNodeGatewayResponse$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class AdminTunnelItem$Type extends MessageType<AdminTunnelItem> {
     constructor() {
@@ -8757,17 +9408,154 @@ class AdminOptionNode$Type extends MessageType<AdminOptionNode> {
  */
 export const AdminOptionNode = new AdminOptionNode$Type();
 // @generated message type with reflection information, may provide speed optimized methods
+class AdminOptionGateway$Type extends MessageType<AdminOptionGateway> {
+    constructor() {
+        super("api_admin.AdminOptionGateway", [
+            { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 2, name: "name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "node_id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 4, name: "node_name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "shared", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 6, name: "protocols", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 7, name: "port_range_start", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 8, name: "port_range_end", kind: "scalar", T: 5 /*ScalarType.INT32*/ },
+            { no: 9, name: "connect_urls", kind: "scalar", repeat: 2 /*RepeatType.UNPACKED*/, T: 9 /*ScalarType.STRING*/ },
+            { no: 10, name: "bind_addr", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 11, name: "bind_port", kind: "scalar", T: 5 /*ScalarType.INT32*/ }
+        ]);
+    }
+    create(value?: PartialMessage<AdminOptionGateway>): AdminOptionGateway {
+        const message = globalThis.Object.create((this.messagePrototype!));
+        message.id = "";
+        message.name = "";
+        message.nodeId = "";
+        message.nodeName = "";
+        message.shared = false;
+        message.protocols = [];
+        message.portRangeStart = 0;
+        message.portRangeEnd = 0;
+        message.connectUrls = [];
+        message.bindAddr = "";
+        message.bindPort = 0;
+        if (value !== undefined)
+            reflectionMergePartial<AdminOptionGateway>(this, message, value);
+        return message;
+    }
+    internalBinaryRead(reader: IBinaryReader, length: number, options: BinaryReadOptions, target?: AdminOptionGateway): AdminOptionGateway {
+        let message = target ?? this.create(), end = reader.pos + length;
+        while (reader.pos < end) {
+            let [fieldNo, wireType] = reader.tag();
+            switch (fieldNo) {
+                case /* string id */ 1:
+                    message.id = reader.string();
+                    break;
+                case /* string name */ 2:
+                    message.name = reader.string();
+                    break;
+                case /* string node_id */ 3:
+                    message.nodeId = reader.string();
+                    break;
+                case /* string node_name */ 4:
+                    message.nodeName = reader.string();
+                    break;
+                case /* bool shared */ 5:
+                    message.shared = reader.bool();
+                    break;
+                case /* repeated string protocols */ 6:
+                    message.protocols.push(reader.string());
+                    break;
+                case /* int32 port_range_start */ 7:
+                    message.portRangeStart = reader.int32();
+                    break;
+                case /* int32 port_range_end */ 8:
+                    message.portRangeEnd = reader.int32();
+                    break;
+                case /* repeated string connect_urls */ 9:
+                    message.connectUrls.push(reader.string());
+                    break;
+                case /* string bind_addr */ 10:
+                    message.bindAddr = reader.string();
+                    break;
+                case /* int32 bind_port */ 11:
+                    message.bindPort = reader.int32();
+                    break;
+                default:
+                    let u = options.readUnknownField;
+                    if (u === "throw")
+                        throw new globalThis.Error(`Unknown field ${fieldNo} (wire type ${wireType}) for ${this.typeName}`);
+                    let d = reader.skip(wireType);
+                    if (u !== false)
+                        (u === true ? UnknownFieldHandler.onRead : u)(this.typeName, message, fieldNo, wireType, d);
+            }
+        }
+        return message;
+    }
+    internalBinaryWrite(message: AdminOptionGateway, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* string id = 1; */
+        if (message.id !== "")
+            writer.tag(1, WireType.LengthDelimited).string(message.id);
+        /* string name = 2; */
+        if (message.name !== "")
+            writer.tag(2, WireType.LengthDelimited).string(message.name);
+        /* string node_id = 3; */
+        if (message.nodeId !== "")
+            writer.tag(3, WireType.LengthDelimited).string(message.nodeId);
+        /* string node_name = 4; */
+        if (message.nodeName !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.nodeName);
+        /* bool shared = 5; */
+        if (message.shared !== false)
+            writer.tag(5, WireType.Varint).bool(message.shared);
+        /* repeated string protocols = 6; */
+        for (let i = 0; i < message.protocols.length; i++)
+            writer.tag(6, WireType.LengthDelimited).string(message.protocols[i]);
+        /* int32 port_range_start = 7; */
+        if (message.portRangeStart !== 0)
+            writer.tag(7, WireType.Varint).int32(message.portRangeStart);
+        /* int32 port_range_end = 8; */
+        if (message.portRangeEnd !== 0)
+            writer.tag(8, WireType.Varint).int32(message.portRangeEnd);
+        /* repeated string connect_urls = 9; */
+        for (let i = 0; i < message.connectUrls.length; i++)
+            writer.tag(9, WireType.LengthDelimited).string(message.connectUrls[i]);
+        /* string bind_addr = 10; */
+        if (message.bindAddr !== "")
+            writer.tag(10, WireType.LengthDelimited).string(message.bindAddr);
+        /* int32 bind_port = 11; */
+        if (message.bindPort !== 0)
+            writer.tag(11, WireType.Varint).int32(message.bindPort);
+        let u = options.writeUnknownFields;
+        if (u !== false)
+            (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
+        return writer;
+    }
+}
+/**
+ * @generated MessageType for protobuf message api_admin.AdminOptionGateway
+ */
+export const AdminOptionGateway = new AdminOptionGateway$Type();
+// @generated message type with reflection information, may provide speed optimized methods
 class AdminOptionDomain$Type extends MessageType<AdminOptionDomain> {
     constructor() {
         super("api_admin.AdminOptionDomain", [
             { no: 1, name: "id", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 2, name: "hostname", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 2, name: "hostname", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 3, name: "user_id", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 4, name: "user_name", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 5, name: "verify_status", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 6, name: "verified", kind: "scalar", T: 8 /*ScalarType.BOOL*/ },
+            { no: 7, name: "bound", kind: "scalar", T: 8 /*ScalarType.BOOL*/ }
         ]);
     }
     create(value?: PartialMessage<AdminOptionDomain>): AdminOptionDomain {
         const message = globalThis.Object.create((this.messagePrototype!));
         message.id = "";
         message.hostname = "";
+        message.userId = 0n;
+        message.userName = "";
+        message.verifyStatus = "";
+        message.verified = false;
+        message.bound = false;
         if (value !== undefined)
             reflectionMergePartial<AdminOptionDomain>(this, message, value);
         return message;
@@ -8782,6 +9570,21 @@ class AdminOptionDomain$Type extends MessageType<AdminOptionDomain> {
                     break;
                 case /* string hostname */ 2:
                     message.hostname = reader.string();
+                    break;
+                case /* int64 user_id */ 3:
+                    message.userId = reader.int64().toBigInt();
+                    break;
+                case /* string user_name */ 4:
+                    message.userName = reader.string();
+                    break;
+                case /* string verify_status */ 5:
+                    message.verifyStatus = reader.string();
+                    break;
+                case /* bool verified */ 6:
+                    message.verified = reader.bool();
+                    break;
+                case /* bool bound */ 7:
+                    message.bound = reader.bool();
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -8801,6 +9604,21 @@ class AdminOptionDomain$Type extends MessageType<AdminOptionDomain> {
         /* string hostname = 2; */
         if (message.hostname !== "")
             writer.tag(2, WireType.LengthDelimited).string(message.hostname);
+        /* int64 user_id = 3; */
+        if (message.userId !== 0n)
+            writer.tag(3, WireType.Varint).int64(message.userId);
+        /* string user_name = 4; */
+        if (message.userName !== "")
+            writer.tag(4, WireType.LengthDelimited).string(message.userName);
+        /* string verify_status = 5; */
+        if (message.verifyStatus !== "")
+            writer.tag(5, WireType.LengthDelimited).string(message.verifyStatus);
+        /* bool verified = 6; */
+        if (message.verified !== false)
+            writer.tag(6, WireType.Varint).bool(message.verified);
+        /* bool bound = 7; */
+        if (message.bound !== false)
+            writer.tag(7, WireType.Varint).bool(message.bound);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -8877,10 +9695,15 @@ export const AdminOptionRole = new AdminOptionRole$Type();
 // @generated message type with reflection information, may provide speed optimized methods
 class GetAdminOptionsRequest$Type extends MessageType<GetAdminOptionsRequest> {
     constructor() {
-        super("api_admin.GetAdminOptionsRequest", []);
+        super("api_admin.GetAdminOptionsRequest", [
+            { no: 1, name: "user_id", kind: "scalar", T: 3 /*ScalarType.INT64*/, L: 0 /*LongType.BIGINT*/ },
+            { no: 2, name: "only_verified_domains", kind: "scalar", T: 8 /*ScalarType.BOOL*/ }
+        ]);
     }
     create(value?: PartialMessage<GetAdminOptionsRequest>): GetAdminOptionsRequest {
         const message = globalThis.Object.create((this.messagePrototype!));
+        message.userId = 0n;
+        message.onlyVerifiedDomains = false;
         if (value !== undefined)
             reflectionMergePartial<GetAdminOptionsRequest>(this, message, value);
         return message;
@@ -8890,6 +9713,12 @@ class GetAdminOptionsRequest$Type extends MessageType<GetAdminOptionsRequest> {
         while (reader.pos < end) {
             let [fieldNo, wireType] = reader.tag();
             switch (fieldNo) {
+                case /* int64 user_id */ 1:
+                    message.userId = reader.int64().toBigInt();
+                    break;
+                case /* bool only_verified_domains */ 2:
+                    message.onlyVerifiedDomains = reader.bool();
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -8902,6 +9731,12 @@ class GetAdminOptionsRequest$Type extends MessageType<GetAdminOptionsRequest> {
         return message;
     }
     internalBinaryWrite(message: GetAdminOptionsRequest, writer: IBinaryWriter, options: BinaryWriteOptions): IBinaryWriter {
+        /* int64 user_id = 1; */
+        if (message.userId !== 0n)
+            writer.tag(1, WireType.Varint).int64(message.userId);
+        /* bool only_verified_domains = 2; */
+        if (message.onlyVerifiedDomains !== false)
+            writer.tag(2, WireType.Varint).bool(message.onlyVerifiedDomains);
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -8920,7 +9755,8 @@ class GetAdminOptionsResponse$Type extends MessageType<GetAdminOptionsResponse> 
             { no: 2, name: "users", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AdminOptionUser },
             { no: 3, name: "nodes", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AdminOptionNode },
             { no: 4, name: "domains", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AdminOptionDomain },
-            { no: 5, name: "roles", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AdminOptionRole }
+            { no: 5, name: "roles", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AdminOptionRole },
+            { no: 6, name: "gateways", kind: "message", repeat: 2 /*RepeatType.UNPACKED*/, T: () => AdminOptionGateway }
         ]);
     }
     create(value?: PartialMessage<GetAdminOptionsResponse>): GetAdminOptionsResponse {
@@ -8929,6 +9765,7 @@ class GetAdminOptionsResponse$Type extends MessageType<GetAdminOptionsResponse> 
         message.nodes = [];
         message.domains = [];
         message.roles = [];
+        message.gateways = [];
         if (value !== undefined)
             reflectionMergePartial<GetAdminOptionsResponse>(this, message, value);
         return message;
@@ -8952,6 +9789,9 @@ class GetAdminOptionsResponse$Type extends MessageType<GetAdminOptionsResponse> 
                     break;
                 case /* repeated api_admin.AdminOptionRole roles */ 5:
                     message.roles.push(AdminOptionRole.internalBinaryRead(reader, reader.uint32(), options));
+                    break;
+                case /* repeated api_admin.AdminOptionGateway gateways */ 6:
+                    message.gateways.push(AdminOptionGateway.internalBinaryRead(reader, reader.uint32(), options));
                     break;
                 default:
                     let u = options.readUnknownField;
@@ -8980,6 +9820,9 @@ class GetAdminOptionsResponse$Type extends MessageType<GetAdminOptionsResponse> 
         /* repeated api_admin.AdminOptionRole roles = 5; */
         for (let i = 0; i < message.roles.length; i++)
             AdminOptionRole.internalBinaryWrite(message.roles[i], writer.tag(5, WireType.LengthDelimited).fork(), options).join();
+        /* repeated api_admin.AdminOptionGateway gateways = 6; */
+        for (let i = 0; i < message.gateways.length; i++)
+            AdminOptionGateway.internalBinaryWrite(message.gateways[i], writer.tag(6, WireType.LengthDelimited).fork(), options).join();
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);
@@ -9358,7 +10201,8 @@ class InstallAdminNodeRequest$Type extends MessageType<InstallAdminNodeRequest> 
             { no: 8, name: "ssh_password", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 9, name: "api_url", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
             { no: 10, name: "release_tag", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
-            { no: 11, name: "binary_source", kind: "scalar", T: 9 /*ScalarType.STRING*/ }
+            { no: 11, name: "binary_source", kind: "scalar", T: 9 /*ScalarType.STRING*/ },
+            { no: 12, name: "gateway", kind: "message", T: () => AdminNodeGatewayOptions }
         ]);
     }
     create(value?: PartialMessage<InstallAdminNodeRequest>): InstallAdminNodeRequest {
@@ -9416,6 +10260,9 @@ class InstallAdminNodeRequest$Type extends MessageType<InstallAdminNodeRequest> 
                 case /* string binary_source */ 11:
                     message.binarySource = reader.string();
                     break;
+                case /* api_admin.AdminNodeGatewayOptions gateway */ 12:
+                    message.gateway = AdminNodeGatewayOptions.internalBinaryRead(reader, reader.uint32(), options, message.gateway);
+                    break;
                 default:
                     let u = options.readUnknownField;
                     if (u === "throw")
@@ -9461,6 +10308,9 @@ class InstallAdminNodeRequest$Type extends MessageType<InstallAdminNodeRequest> 
         /* string binary_source = 11; */
         if (message.binarySource !== "")
             writer.tag(11, WireType.LengthDelimited).string(message.binarySource);
+        /* api_admin.AdminNodeGatewayOptions gateway = 12; */
+        if (message.gateway)
+            AdminNodeGatewayOptions.internalBinaryWrite(message.gateway, writer.tag(12, WireType.LengthDelimited).fork(), options).join();
         let u = options.writeUnknownFields;
         if (u !== false)
             (u == true ? UnknownFieldHandler.onWrite : u)(this.typeName, message, writer);

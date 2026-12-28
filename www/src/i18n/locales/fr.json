@@ -1992,13 +1992,14 @@
         "status": "Status",
         "tunnels": "Tunnels",
         "updatedAt": "Updated At",
-        "version": "Version"
+        "version": "Version",
+        "gateway": "Passerelle"
       },
       "createAction": "Create Action",
       "createDescription": "Create Description",
       "createTitle": "Create Title",
-      "created": "Created",
-      "deleteDescription": "Delete Description",
+      "created": "Nœud créé avec une passerelle par défaut",
+      "deleteDescription": "La suppression désactive ce nœud et ses tunnels et est irréversible ; la passerelle par défaut du nœud est également supprimée. Si la passerelle par défaut a encore des tunnels ou des clients, vous devrez d'abord supprimer ces tunnels.",
       "deleteTitle": "Delete Title {{name}}",
       "deleted": "Deleted",
       "disableDescription": "Disable Description",
@@ -2085,14 +2086,59 @@
         "successNotice": "Installation terminée ; le nœud est en ligne",
         "failedNotice": "Échec de l'installation ; consultez les détails de l'étape en échec ci-dessous",
         "done": "Terminé",
-        "close": "Fermer"
+        "close": "Fermer",
+        "gateway": "Passerelle par défaut",
+        "gatewayRolledBack": "La passerelle par défaut a été supprimée lors du rollback du nœud"
       },
       "filters": {
         "region": "Region",
         "status": "Status"
       },
       "searchPlaceholder": "Search Placeholder",
-      "updated": "Updated"
+      "updated": "Updated",
+      "gateway": {
+        "title": "Passerelle par défaut (créée automatiquement)",
+        "description": "L'enregistrement ou le démarrage de l'installation crée et associe automatiquement une passerelle par défaut à ce nœud ; vous n'avez pas besoin de la créer manuellement.",
+        "sharingNote": "Le partage public est activé par défaut : protocoles tcp/udp, plage de ports 30000-30999, bande passante illimitée ; le nom de la passerelle est généré sous la forme « nom-du-nœud-gateway ».",
+        "name": "Nom de la passerelle",
+        "id": "ID de la passerelle",
+        "defaultAddress": "Adresse par défaut",
+        "listenAddress": "Adresse d'écoute",
+        "listenPort": "Port d'écoute",
+        "sharingStatus": "État du partage",
+        "sharingProtocols": "Protocoles de partage",
+        "sharingPortRange": "Plage de ports de partage",
+        "sharingEnabled": "Activé",
+        "sharingDisabled": "Désactivé",
+        "platformAuth": "Authentification de la plateforme",
+        "unbound": "Non associée",
+        "manage": "Voir / gérer la passerelle",
+        "ensureAction": "Créer la passerelle par défaut",
+        "ensureTitle": "Créer une passerelle par défaut pour le nœud « {{name}} » ?",
+        "ensureDescription": "Une passerelle par défaut partagée publiquement (protocoles tcp/udp, plage de ports 30000-30999) sera créée et associée à ce nœud. Si le nœud possède déjà une passerelle, rien n'est créé.",
+        "ensureConfirm": "Créer la passerelle",
+        "created": "Passerelle par défaut créée",
+        "exists": "Ce nœud possède déjà une passerelle ; rien n'a été créé",
+        "fields": {
+          "connectUrl": "Adresse par défaut / URL de connexion du tunnel",
+          "connectUrlPlaceholder": "tcp://127.0.0.1:7000",
+          "connectUrlHint": "Adresse utilisée par les clients FRPC pour joindre la passerelle ; 127.0.0.1 n'est accessible qu'en local ou pour les tests, utilisez pour un appareil distant une IP ou un domaine accessible depuis le nœud",
+          "bindAddr": "Adresse d'écoute",
+          "bindAddrPlaceholder": "0.0.0.0",
+          "bindAddrHint": "0.0.0.0 est généralement utilisé pour écouter sur toutes les interfaces",
+          "bindPort": "Port d'écoute",
+          "bindPortPlaceholder": "7000"
+        },
+        "validation": {
+          "connectUrlRequired": "Saisissez l'URL de connexion du tunnel de la passerelle par défaut",
+          "connectUrlInvalid": "URL de connexion invalide. Utilisez tcp://, kcp://, quic://, websocket:// ou wss:// avec un port entre 1 et 65535 (par exemple tcp://127.0.0.1:7000)",
+          "bindAddrRequired": "Saisissez l'adresse d'écoute",
+          "bindAddrInvalid": "L'adresse d'écoute doit être une adresse IP valide (par exemple 0.0.0.0, 127.0.0.1 ou une adresse IPv6)",
+          "bindPortRequired": "Saisissez le port d'écoute",
+          "bindPortInvalid": "Le port d'écoute doit être un entier entre 1 et 65535"
+        },
+        "sharingSummary": "Partage : {{status}}"
+      }
     },
     "overview": {
       "capturedAt": "Captured At {{time}}",
@@ -2436,7 +2482,17 @@
         "owner": "Owner",
         "protocol": "Protocol",
         "publicEntry": "Public Entry",
-        "remotePort": "Remote Port"
+        "remotePort": "Remote Port",
+        "gatewayHint": "Seules les passerelles avec partage public activé sont disponibles ; les passerelles non partagées ne peuvent pas être sélectionnées",
+        "gatewayInfo": "Nœud : {{node}} ; protocoles : {{protocols}} ; plage de ports : {{range}} ; {{status}}",
+        "noSharedGateway": "Aucune passerelle partagée disponible. Activez d'abord le partage public sur une passerelle.",
+        "gatewayUnavailable": "Partage désactivé (indisponible)",
+        "gatewayShared": "Partage public",
+        "gatewayNotShared": "Non partagée",
+        "domainHint": "Seuls les domaines vérifiés et non associés de l'utilisateur cible peuvent être sélectionnés",
+        "noAvailableDomain": "L'utilisateur cible n'a aucun domaine vérifié et non associé ; impossible de créer un tunnel HTTP/HTTPS",
+        "noGatewayForProtocol": "Aucune passerelle partagée ne prend en charge {{protocol}}",
+        "gatewayProtocolUnsupported": "{{protocol}} non pris en charge (indisponible)"
       },
       "filters": {
         "protocol": "Protocol",

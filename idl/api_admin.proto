@@ -98,6 +98,40 @@ message AdminNodeItem {
   int64 updated_at = 9;
   int64 last_seen_at = 10;
   string remark = 11;
+  AdminNodeGateway gateway = 12;
+}
+
+// AdminNodeGatewayOptions 是新建/安装节点时可选覆盖默认网关的参数；空值或 0 回退后端默认值。
+message AdminNodeGatewayOptions {
+  // 网关名称；gateway_name 非空时优先使用 gateway_name。
+  string name = 1;
+  repeated string connect_urls = 2;
+  string bind_addr = 3;
+  int32 bind_port = 4;
+  optional bool sharing_enabled = 5;
+  optional string gateway_name = 6;
+  repeated string sharing_protocols = 7;
+  int32 sharing_port_start = 8;
+  int32 sharing_port_end = 9;
+  repeated string access_hosts = 10;
+}
+
+// AdminNodeGateway 是节点上默认/首选网关的摘要，供列表/详情/创建/安装状态展示。
+message AdminNodeGateway {
+  string frp_server_id = 1;
+  string name = 2;
+  repeated string connect_urls = 3;
+  string bind_addr = 4;
+  int32 bind_port = 5;
+  bool platform_auth = 6;
+  bool sharing_enabled = 7;
+  repeated string sharing_protocols = 8;
+  int32 sharing_port_start = 9;
+  int32 sharing_port_end = 10;
+  string config_mode = 11;
+  string desired_state = 12;
+  repeated string access_hosts = 13;
+  int64 version = 14;
 }
 
 message ListAdminNodesRequest {
@@ -121,6 +155,7 @@ message CreateAdminNodeRequest {
   string region = 3;
   string status = 4;
   string remark = 5;
+  AdminNodeGatewayOptions gateway = 6;
 }
 
 message CreateAdminNodeResponse {
@@ -157,6 +192,19 @@ message DeleteAdminNodeRequest {
 
 message DeleteAdminNodeResponse {
   optional common.Status status = 1;
+}
+
+// EnsureAdminNodeGatewayRequest 为已有节点幂等补建默认网关；节点已有任意网关时直接返回已有网关。
+message EnsureAdminNodeGatewayRequest {
+  string id = 1;
+  AdminNodeGatewayOptions gateway = 2;
+}
+
+message EnsureAdminNodeGatewayResponse {
+  optional common.Status status = 1;
+  AdminNodeItem node = 2;
+  AdminNodeGateway gateway = 3;
+  bool created = 4;
 }
 
 message AdminTunnelItem {
@@ -646,9 +694,29 @@ message AdminOptionNode {
   string code = 3;
 }
 
+message AdminOptionGateway {
+  // id 是网关 frp_server_id，可直接作为管理员新建隧道的 node_id。
+  string id = 1;
+  string name = 2;
+  string node_id = 3;
+  string node_name = 4;
+  bool shared = 5;
+  repeated string protocols = 6;
+  int32 port_range_start = 7;
+  int32 port_range_end = 8;
+  repeated string connect_urls = 9;
+  string bind_addr = 10;
+  int32 bind_port = 11;
+}
+
 message AdminOptionDomain {
   string id = 1;
   string hostname = 2;
+  int64 user_id = 3;
+  string user_name = 4;
+  string verify_status = 5;
+  bool verified = 6;
+  bool bound = 7;
 }
 
 message AdminOptionRole {
@@ -657,7 +725,12 @@ message AdminOptionRole {
   string name = 3;
 }
 
-message GetAdminOptionsRequest {}
+message GetAdminOptionsRequest {
+  // 可选：仅返回指定用户的域名（仍保留其他选项为全量）。
+  int64 user_id = 1;
+  // 可选：域名仅返回已验证的。
+  bool only_verified_domains = 2;
+}
 
 message GetAdminOptionsResponse {
   optional common.Status status = 1;
@@ -665,6 +738,7 @@ message GetAdminOptionsResponse {
   repeated AdminOptionNode nodes = 3;
   repeated AdminOptionDomain domains = 4;
   repeated AdminOptionRole roles = 5;
+  repeated AdminOptionGateway gateways = 6;
 }
 
 message ExportAdminDataResponse {
@@ -718,6 +792,7 @@ message InstallAdminNodeRequest {
   string api_url = 9;
   string release_tag = 10;
   string binary_source = 11;
+  AdminNodeGatewayOptions gateway = 12;
 }
 
 message InstallAdminNodeResponse {

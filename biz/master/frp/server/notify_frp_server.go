@@ -32,3 +32,8 @@ func notifyFRPServerChanged(ctx *app.Context, agentID, frpServerID string, versi
 		}
 	}()
 }
+
+// NotifyFRPServerChanged 在数据提交后尽力通知一次，供管理后台等跨包调用；离线失败只告警，由 Agent 同步兜底。
+func NotifyFRPServerChanged(ctx *app.Context, agentID, frpServerID string, version int64) {
+	notifyFRPServerChanged(ctx, agentID, frpServerID, version)
+}

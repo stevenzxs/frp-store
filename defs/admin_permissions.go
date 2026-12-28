@@ -372,6 +372,7 @@ var adminEndpointRules = map[string]string{
 	"/api/v2/admin/nodes/export":         "admin:node:export",
 	"/api/v2/admin/nodes/install":        "admin:node:create",
 	"/api/v2/admin/nodes/install/status": "admin:node:view",
+	"/api/v2/admin/nodes/gateway/ensure": "admin:node:update",
 
 	"/api/v2/admin/downloads/get": "admin:download:list",
 

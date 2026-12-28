@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import type { FormEvent } from "react"
-import { useSearchParams } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
 import { useStore } from "@nanostores/react"
 import {
@@ -60,7 +60,15 @@ import { listAdminNodes } from "@/lib/api/admin"
 import type { AdminNodeItem, AdminNodeStatus } from "@/lib/api/admin"
 import { exportCsv, formatRelativeTime } from "@/lib/admin/format"
 import { adminNodeRegions } from "@/lib/admin/node-install"
+import {
+  adminNodeGatewayExportHeaderKeys,
+  gatewayConnectUrlsText,
+  gatewayPortRangeText,
+  gatewayProtocolsText,
+  nodeGatewayExportCells,
+} from "@/lib/admin/node-gateway"
 import { notifyFailure, notifySuccess } from "@/lib/notify"
+import { updateOverflowTitle } from "@/lib/utils"
 import { formatNumber, type Locale } from "@/i18n"
 
 function NodeFormDialog({
@@ -250,9 +258,36 @@ function NodeViewDialog({
     [t("admin.nodes.columns.version"), node.version || "—"],
     [t("admin.nodes.fields.remark"), node.remark || "—"],
   ] as const
+  const gateway = node.gateway
+  const gatewayRows = gateway
+    ? ([
+        [t("admin.nodes.gateway.name"), gateway.name || "—"],
+        [t("admin.nodes.gateway.id"), gateway.frpServerId || "—"],
+        [
+          t("admin.nodes.gateway.defaultAddress"),
+          gatewayConnectUrlsText(gateway),
+        ],
+        [t("admin.nodes.gateway.listenAddress"), gateway.bindAddr || "—"],
+        [
+          t("admin.nodes.gateway.listenPort"),
+          gateway.bindPort > 0 ? String(gateway.bindPort) : "—",
+        ],
+        [
+          t("admin.nodes.gateway.sharingStatus"),
+          `${gateway.sharingEnabled ? t("admin.nodes.gateway.sharingEnabled") : t("admin.nodes.gateway.sharingDisabled")} · ${gatewayProtocolsText(gateway)} · ${gatewayPortRangeText(gateway)}`,
+        ],
+        [
+          t("admin.nodes.gateway.platformAuth"),
+          gateway.platformAuth ? t("common.on") : t("common.off"),
+        ],
+      ] as const)
+    : null
+  const managePath = gateway?.frpServerId
+    ? `/frp/servers/detail?id=${encodeURIComponent(gateway.frpServerId)}&returnTo=${encodeURIComponent("/admin/nodes")}`
+    : undefined
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-section">{node.name}</DialogTitle>
           <DialogDescription className="text-ui">{node.code}</DialogDescription>
@@ -265,6 +300,30 @@ function NodeViewDialog({
             </div>
           ))}
         </dl>
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <h3 className="text-section">{t("admin.nodes.columns.gateway")}</h3>
+          {gatewayRows ? (
+            <>
+              <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-table">
+                {gatewayRows.map(([label, value], index) => (
+                  <div key={index} className="contents">
+                    <dt className="text-ui color-muted">{label}</dt>
+                    <dd className="min-w-0 wrap-anywhere">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {managePath && (
+                <Link to={managePath} className="w-fit text-ui text-link">
+                  {t("admin.nodes.gateway.manage")}
+                </Link>
+              )}
+            </>
+          ) : (
+            <p className="text-table color-muted">
+              {t("admin.nodes.gateway.unbound")}
+            </p>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   )
@@ -294,6 +353,8 @@ export function AdminNodesPage() {
   const [deleteError, setDeleteError] = useState<unknown>()
   const [toggleNode, setToggleNode] = useState<AdminNodeItem | undefined>()
   const [toggleError, setToggleError] = useState<unknown>()
+  const [ensureNode, setEnsureNode] = useState<AdminNodeItem | undefined>()
+  const [ensureError, setEnsureError] = useState<unknown>()
   const [exporting, setExporting] = useState(false)
 
   const statusOptions = useMemo(
@@ -339,6 +400,7 @@ export function AdminNodesPage() {
           t("admin.nodes.columns.tunnels"),
           t("admin.nodes.columns.version"),
           t("admin.nodes.columns.updatedAt"),
+          ...adminNodeGatewayExportHeaderKeys.map((key) => t(key)),
         ],
         all.nodes.map((node) => [
           node.name,
@@ -355,6 +417,10 @@ export function AdminNodesPage() {
           node.tunnelCount,
           node.version,
           node.updatedAt,
+          ...nodeGatewayExportCells(node, {
+            sharedEnabled: t("admin.nodes.gateway.sharingEnabled"),
+            sharedDisabled: t("admin.nodes.gateway.sharingDisabled"),
+          }),
         ])
       )
       notifySuccess(t("admin.common.exported"))
@@ -416,6 +482,40 @@ export function AdminNodesPage() {
       cell: (node) => <AdminNodeStatusBadge status={node.status} />,
     },
     {
+      id: "gateway",
+      header: t("admin.nodes.columns.gateway"),
+      cell: (node) =>
+        node.gateway ? (
+          <div className="flex min-w-0 max-w-64 flex-col">
+            <span
+              className="truncate font-medium"
+              onMouseEnter={updateOverflowTitle}
+              onFocus={updateOverflowTitle}
+            >
+              {node.gateway.name || "—"}
+            </span>
+            <span
+              className="truncate text-ui color-muted"
+              onMouseEnter={updateOverflowTitle}
+              onFocus={updateOverflowTitle}
+            >
+              {`${gatewayConnectUrlsText(node.gateway)} · ${t(
+                "admin.nodes.gateway.sharingSummary",
+                {
+                  status: node.gateway.sharingEnabled
+                    ? t("admin.nodes.gateway.sharingEnabled")
+                    : t("admin.nodes.gateway.sharingDisabled"),
+                }
+              )}`}
+            </span>
+          </div>
+        ) : (
+          <span className="color-muted">
+            {t("admin.nodes.gateway.unbound")}
+          </span>
+        ),
+    },
+    {
       id: "load",
       header: t("admin.nodes.columns.load"),
       cell: (node) =>
@@ -457,6 +557,16 @@ export function AdminNodesPage() {
               label={t("admin.nodes.actions.edit")}
               icon={PencilIcon}
               onClick={() => openEdit(node)}
+            />
+          )}
+          {can("admin:node:update") && !node.gateway && (
+            <AdminRowAction
+              label={t("admin.nodes.gateway.ensureAction")}
+              icon={PlusIcon}
+              onClick={() => {
+                setEnsureError(undefined)
+                setEnsureNode(node)
+              }}
             />
           )}
           {can("admin:node:toggle-status") && (
@@ -612,6 +722,40 @@ export function AdminNodesPage() {
                     <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-y-1 text-ui">
                       <dt className="color-muted">{t("admin.nodes.columns.region")}</dt>
                       <dd>{node.region || "—"}</dd>
+                      <dt className="color-muted">
+                        {t("admin.nodes.columns.gateway")}
+                      </dt>
+                      <dd className="min-w-0">
+                        {node.gateway ? (
+                          <div className="flex min-w-0 flex-col">
+                            <span
+                              className="truncate text-table font-medium"
+                              onMouseEnter={updateOverflowTitle}
+                              onFocus={updateOverflowTitle}
+                            >
+                              {node.gateway.name || "—"}
+                            </span>
+                            <span
+                              className="truncate color-muted"
+                              onMouseEnter={updateOverflowTitle}
+                              onFocus={updateOverflowTitle}
+                            >
+                              {`${gatewayConnectUrlsText(node.gateway)} · ${t(
+                                "admin.nodes.gateway.sharingSummary",
+                                {
+                                  status: node.gateway.sharingEnabled
+                                    ? t("admin.nodes.gateway.sharingEnabled")
+                                    : t("admin.nodes.gateway.sharingDisabled"),
+                                }
+                              )}`}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="color-muted">
+                            {t("admin.nodes.gateway.unbound")}
+                          </span>
+                        )}
+                      </dd>
                       <dt className="color-muted">{t("admin.nodes.columns.load")}</dt>
                       <dd>{node.loadPercent >= 0 ? `${node.loadPercent}%` : "—"}</dd>
                       <dt className="color-muted">{t("admin.nodes.columns.tunnels")}</dt>
@@ -634,6 +778,16 @@ export function AdminNodesPage() {
                           label={t("admin.nodes.actions.edit")}
                           icon={PencilIcon}
                           onClick={() => openEdit(node)}
+                        />
+                      )}
+                      {can("admin:node:update") && !node.gateway && (
+                        <AdminRowAction
+                          label={t("admin.nodes.gateway.ensureAction")}
+                          icon={PlusIcon}
+                          onClick={() => {
+                            setEnsureError(undefined)
+                            setEnsureNode(node)
+                          }}
                         />
                       )}
                       {can("admin:node:toggle-status") && (
@@ -775,6 +929,39 @@ export function AdminNodesPage() {
           }
         }}
         onConfirm={() => void confirmToggle()}
+      />
+      <AdminConfirmDialog
+        open={!!ensureNode}
+        title={t("admin.nodes.gateway.ensureTitle", {
+          name: ensureNode?.name ?? "",
+        })}
+        description={t("admin.nodes.gateway.ensureDescription")}
+        confirmLabel={t("admin.nodes.gateway.ensureConfirm")}
+        pending={mutations.ensureGateway.isPending}
+        error={ensureError}
+        onOpenChange={(open) => {
+          if (!open && !mutations.ensureGateway.isPending) {
+            setEnsureNode(undefined)
+            setEnsureError(undefined)
+          }
+        }}
+        onConfirm={() => {
+          if (!ensureNode) return
+          setEnsureError(undefined)
+          mutations.ensureGateway
+            .mutateAsync({ id: ensureNode.id })
+            .then((result) => {
+              notifySuccess(
+                t(
+                  result.created
+                    ? "admin.nodes.gateway.created"
+                    : "admin.nodes.gateway.exists"
+                )
+              )
+              setEnsureNode(undefined)
+            })
+            .catch((error: unknown) => setEnsureError(error))
+        }}
       />
     </AdminPage>
   )
